@@ -149,6 +149,13 @@ fit_msm <- function(md, spec, pci = NULL, hidden = FALSE, misc = 0.05, estimate_
 # observed cumulative incidence).
 summarise_msm <- function(fit, spec, md, name, ad = NULL) {
   if (is.null(fit)) return(list(name = name, failed = TRUE))
+  # one model's problems should never stop the run: record it as failed
+  tryCatch(summarise_msm_(fit, spec, md, name, ad), error = function(e) {
+    log_msg("WARNING: could not summarise ", name, ": ", conditionMessage(e))
+    list(name = name, failed = TRUE)
+  })
+}
+summarise_msm_ <- function(fit, spec, md, name, ad = NULL) {
   pd <- fit$paramdata
   # parameter order in msm: log baseline intensity per transition, then each
   # covariate effect per transition (zeros fixed where a covariate is not used)
@@ -167,14 +174,22 @@ summarise_msm <- function(fit, spec, md, name, ad = NULL) {
   preds <- list()
   for (a in PRED_AGES) for (mild in 0:1) {
     cv <- msm_cov(spec, a, mild)
-    q <- tryCatch(msm::qmatrix.msm(fit, covariates = cv, ci = "delta"), error = function(e) NULL)
-    p <- tryCatch(msm::pmatrix.msm(fit, t = 1, covariates = cv, ci = "normal", B = B), error = function(e) NULL)
-    if (!is.null(q)) for (l in spec$labels) {
-      ij <- as.integer(strsplit(l, "-")[[1]])
-      pe <- if (!is.null(p)) c(p$estimates[ij[1], ij[2]], p$L[ij[1], ij[2]], p$U[ij[1], ij[2]]) else rep(NA, 3)
-      preds[[length(preds) + 1]] <- data.frame(model = name, age = a, mild = mild, transition = l,
-        q = q$estimates[ij[1], ij[2]], q_se = q$SE[ij[1], ij[2]], q_lcl = q$L[ij[1], ij[2]], q_ucl = q$U[ij[1], ij[2]],
-        p1 = pe[1], p1_lcl = pe[2], p1_ucl = pe[3])
+    # if standard errors are not available (Hessian not positive definite),
+    # keep point estimates and leave the intervals blank
+    has_se <- isTRUE(fit$foundse)
+    q <- tryCatch(msm::qmatrix.msm(fit, covariates = cv, ci = if (has_se) "delta" else "none"), error = function(e) NULL)
+    p <- if (has_se) tryCatch(msm::pmatrix.msm(fit, t = 1, covariates = cv, ci = "normal", B = B), error = function(e) NULL) else NULL
+    if (is.null(p)) p <- tryCatch(list(estimates = msm::pmatrix.msm(fit, t = 1, covariates = cv, ci = "none")), error = function(e) NULL)
+    if (!is.null(q)) {
+      qe <- if (is.list(q)) q$estimates else q
+      cell <- function(m, i, j) if (is.null(m)) NA_real_ else m[i, j]
+      for (l in spec$labels) {
+        ij <- as.integer(strsplit(l, "-")[[1]])
+        preds[[length(preds) + 1]] <- data.frame(model = name, age = a, mild = mild, transition = l,
+          q = qe[ij[1], ij[2]], q_se = cell(if (is.list(q)) q$SE, ij[1], ij[2]),
+          q_lcl = cell(if (is.list(q)) q$L, ij[1], ij[2]), q_ucl = cell(if (is.list(q)) q$U, ij[1], ij[2]),
+          p1 = cell(p$estimates, ij[1], ij[2]), p1_lcl = cell(p$L, ij[1], ij[2]), p1_ucl = cell(p$U, ij[1], ij[2]))
+      }
     }
   }
   # Ratio of death intensities for each unmet-need state vs no unmet need
@@ -183,7 +198,8 @@ summarise_msm <- function(fit, spec, md, name, ad = NULL) {
     qr <- tryCatch(msm::qratio.msm(fit, ind1 = c(s, d), ind2 = c(1, d), covariates = msm_cov(spec, a, 0)),
                    error = function(e) NULL)
     if (is.null(qr)) return(NULL)
-    data.frame(model = name, from_state = s, ratio = qr[["estimate"]], se = qr[["se"]], lcl = qr[["L"]], ucl = qr[["U"]])
+    g <- function(k) if (k %in% names(qr)) qr[[k]] else NA_real_
+    data.frame(model = name, from_state = s, ratio = g("estimate"), se = g("se"), lcl = g("L"), ucl = g("U"))
   }
   dr <- do.call(rbind, lapply(spec$un, ratio_at, a = 65))
   dr_age <- if (isTRUE(spec$age_death_by_unmet)) do.call(rbind, lapply(spec$un, function(s)
