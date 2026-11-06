@@ -1,0 +1,36 @@
+table,standard_name,source,required,type,allowed_values,description
+exams,participantId,RAAB7,yes,text,,Study ID only. No names or other direct identifiers
+exams,exam_wave,new,yes,integer,"0,1,2,...",Examination wave: 0 = baseline
+exams,exam_days,new,yes (or date),number,,Days from the baseline examination (0 at baseline)
+exams,date,RAAB7,alternative to exam_days,date,,Examination date; converted to days from baseline
+exams,exam_status,RAAB7,no,code,exam_status_examined|exam_status_unavailable|exam_status_refused|exam_status_incapable,Whether the person was examined at this wave. If not mapped every row is treated as examined
+exams,right_distance_acuity_presenting,RAAB7,no,VA,see va_format,Presenting distance VA (own correction) right eye
+exams,left_distance_acuity_presenting,RAAB7,no,VA,see va_format,Presenting distance VA left eye
+exams,right_distance_acuity_pinhole,RAAB7,one of pinhole / BCVA,VA,see va_format,Pinhole distance VA right eye
+exams,left_distance_acuity_pinhole,RAAB7,one of pinhole / BCVA,VA,see va_format,Pinhole distance VA left eye
+exams,right_distance_acuity_bestcorrected,new,one of pinhole / BCVA,VA,see va_format,"Best-corrected VA after refraction, right eye. NB RAAB7 '_corrected' means own spectacles, so a new name is used"
+exams,left_distance_acuity_bestcorrected,new,one of pinhole / BCVA,VA,see va_format,Best-corrected VA after refraction left eye
+exams,lens_status_right,RAAB7,yes,code,lens_status_normal|lens_status_opacity|lens_status_pseudophakia_no_pco|lens_status_pseudophakia_with_pco|lens_status_absent_with_surgery|lens_status_absent_no_surgery|lens_status_absent|lens_status_no_view,Lens status right eye. Can be derived from lens grading (e.g. LOCS III) in 00_config.R section 6
+exams,lens_status_left,RAAB7,yes,code,as above,Lens status left eye
+exams,poor_vision_cause_right,RAAB7,no,code,poor_vision_cause_cataract_untreated|poor_vision_cause_cataract_surgical_complications|poor_vision_cause_not_examined|poor_vision_cause_other (or any RAAB7 cause code),Principal cause of VI right eye if attributed
+exams,poor_vision_cause_left,RAAB7,no,code,as above,Principal cause of VI left eye
+exams,other_pathology_right,new,no,TRUE/FALSE,,"TRUE if any non-cataract cause of VI recorded in right eye. Used only when cause is not attributed: then VI counts as due to cataract if lens opacity is present and this is not TRUE"
+exams,other_pathology_left,new,no,TRUE/FALSE,,As above for left eye
+exams,surgery_type_right,RAAB7,no,code,surgery_type_iol|surgery_type_non_iol|surgery_type_couching|surgery_type_no_view,Type of surgery right eye (couched eyes are not counted as operated)
+exams,surgery_type_left,RAAB7,no,code,as above,Type of surgery left eye
+exams,surgery_cataract_right,new,no,TRUE/FALSE,,"TRUE if right eye has had cataract surgery by this exam (history or records), in addition to lens status"
+exams,surgery_cataract_left,new,no,TRUE/FALSE,,As above for left eye
+exams,surgery_days_right,new,no,number,,Days from baseline to cataract surgery in right eye (since baseline only)
+exams,surgery_days_left,new,no,number,,Days from baseline to cataract surgery in left eye
+persons,participantId,RAAB7,yes,text,,Study ID matching the exams table
+persons,age,RAAB7,yes,number,,Age in years at baseline
+persons,gender,RAAB7,yes,code,female|male,Sex
+persons,clusterId,RAAB7,no,text,,Survey cluster / primary sampling unit
+persons,stratumId,new,no,text,,Survey stratum
+persons,weight,new,no,number,,Baseline sampling weight
+persons,vital_status_known,new,yes,TRUE/FALSE,,TRUE if it is known whether the person was alive or dead at the end of follow-up
+persons,died,new,yes,TRUE/FALSE,,TRUE if died during follow-up (NA/FALSE if vital status unknown)
+persons,death_days,new,no,number,,Days from baseline to death
+persons,death_date,new,alternative to death_days,date,,Date of death (needs baseline_date)
+persons,baseline_date,new,no,date,,Baseline examination date (only needed with death_date)
+persons,last_alive_days,new,no,number,,Days from baseline to the last date the person was known to be alive (e.g. registry linkage date)

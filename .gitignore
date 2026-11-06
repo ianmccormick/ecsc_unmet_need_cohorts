@@ -1,0 +1,11 @@
+data/
+outputs/
+.Rhistory
+.RData
+.Rproj.user/
+analysis_plan/
+test_run/
+pooling/returns/
+pooling/results/
+ecsc_unmet_need_cohort_pack_*.zip
+.DS_Store

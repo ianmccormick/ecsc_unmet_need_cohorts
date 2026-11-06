@@ -1,0 +1,266 @@
+# Unmet need for cataract surgery: incidence, progression and mortality
+
+**Guide for participating cohorts.** eCSC modelling group, LSHTM.
+
+This pack accompanies the analysis plan *Incidence and progression of unmet
+need for cataract surgery and the association of unmet need with mortality*
+(October 2026). It explains the three ways a cohort can take part, and has the
+code and template for each.
+
+## Start here: which route is right for your cohort?
+
+```mermaid
+flowchart TD
+    A["Can you share de-identified individual-level data with LSHTM?"] -->|Yes| R1["<b>Route 1: share individual data</b><br/>Send data in the standard format<br/>(data_dictionary.csv)"]
+    A -->|No| B["Can someone run R (4.1 or later) on the data?"]
+    B -->|Yes| R2["<b>Route 2: run the code</b><br/>Edit 00_config.R, run run_all.R,<br/>send the results zip"]
+    B -->|No| C["Can someone make cross-tabulations<br/>(Stata, SPSS, SAS, Excel)?"]
+    C -->|Yes| R3["<b>Route 3: fill in the template</b><br/>template/ecsc_unmet_need_aggregate_template.xlsx"]
+    C -->|No| D["Contact LSHTM to discuss"]
+```
+
+The same tree in plain text:
+
+1. **Can you share de-identified individual-level data with LSHTM?**
+   - Yes → **Route 1.** This is the preferred route.
+   - No → go to 2.
+2. **Can someone run R (version 4.1 or later) on the data?**
+   - Yes → **Route 2.** This is the next best route. Your data stay with you,
+     but the models are fitted locally, so your cohort contributes to every
+     analysis.
+   - No → go to 3.
+3. **Can someone produce cross-tabulations in Stata, SPSS, SAS or Excel?**
+   - Yes → **Route 3.** Your cohort contributes to the aggregate-data analyses.
+   - No → contact LSHTM.
+
+What each route gives the analysis:
+
+| | Route 1: individual data | Route 2: run the code | Route 3: template |
+|---|---|---|---|
+| Data leaving your institution | De-identified records | Tables and model estimates only | Tables only |
+| Multi-state model (msm), continuous age and exact follow-up | ✓ | ✓ | – |
+| Binomial regression, pooled | ✓ | ✓ | ✓ (one-stage, grouped age) |
+| Mortality hazard ratios | Cox / cloglog | Cox / cloglog | Poisson / cloglog on counts |
+| Sensitivity analyses | All | All | Few |
+| Effort for you | Data preparation | Mapping variables (about a day) | Tabulation (a few days) |
+
+## Decisions within your route
+
+These questions apply to every route. "Map" means a line in section 3 of
+`00_config.R` (Route 2), a column in your data (Route 1), or how you tabulate
+(Route 3).
+
+| Question | If yes | If no |
+|---|---|---|
+| Do you have **lens status or lens grading** for each eye? | Map `lens_status_*`, or derive it from LOCS III grades (config section 6) | Your cohort can't be used. Lens opacity is needed to identify cataract |
+| Do you have **pinhole and/or best-corrected VA** for each eye? | Map whichever you have. If you have both, the better of the two is used in each eye | Your cohort can't be used. Presenting VA alone can't separate cataract from refractive error |
+| Is the **principal cause of VI** recorded per eye? | Map `poor_vision_cause_*` | Map `other_pathology_*` if you record AMD, glaucoma, DR etc. VI counts as due to cataract if there is a lens opacity and no other pathology |
+| Do you have **examination dates** (or days from baseline)? | Map `exam_days` or `date` | Give each wave's typical timing: `exam_days` = median days for that wave |
+| Do you have **dates of death**? | Map `death_days` or `death_date`. Cox regression and person-years are used | Give vital status only (`died`, `vital_status_known`). Cloglog regression on vital status is used |
+| Is **vital status unknown** for some people? | Keep them, with `vital_status_known = FALSE`. They are bounds in a sensitivity analysis | – |
+| Do you have **dates of cataract surgery** since baseline? | Map `surgery_days_*` | Leave unmapped. Surgery is placed at the exam that first shows it |
+| Do you have **survey design variables** (cluster, stratum, weight)? | Map `clusterId`, `stratumId`, `weight` | Leave unmapped. Standard errors are clustered on the participant |
+| Are there **several follow-up waves**? | Nothing to do. Every consecutive pair of waves is used | – |
+| Does **follow-up length vary a lot** within a wave? | Check `interval_breaks_years` (config section 7) covers your range | – |
+| Does your data-sharing agreement **require small-cell suppression**? | Set `disclosure_threshold` and tell LSHTM. Suppression is off by default | – |
+
+## Route 1: share individual data
+
+Prepare two files as described in `data_dictionary.csv`: an `exams` table (one
+row per participant per examination) and a `persons` table (one row per
+participant). Use the standard names and codes if you can. If you can't, send
+your own names with a codebook. Don't include names, addresses or other direct
+identifiers. Calendar dates may be replaced by days from baseline.
+
+## Route 2: run the code
+
+**You need** R ≥ 4.1 with the packages `msm`, `survival` and `survey`
+(`install.packages(c("msm", "survey"))`). A full run takes a few minutes for a
+cohort of about 4,000 people.
+
+1. **Try it on fake data first** (optional). Run
+   `source("simulate/simulate_cohort.R")` and then `source("run_all.R")`. The
+   default config reads the simulated files.
+2. **Edit `00_config.R`.** This is the only file you change. Its sections are:
+   1. cohort details
+   2. how to load your data
+   3. **column mapping**: your column names → standard names
+   4. **code mapping**: your values → standard codes
+   5. VA format and date format
+   6. optional derivations, e.g. lens status from LOCS III grades
+   7. settings: interval-length categories, and suppression if your agreement requires it
+3. **Do a quick run** to check your mapping:
+   `options(ecsc.quick = TRUE); source("run_all.R")`.
+   Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't
+   mapped and VA values that couldn't be read. Fix these in `00_config.R`.
+4. **Do the full run:** restart R, then `source("run_all.R")`.
+5. **Review** every file in `outputs/<cohort_id>/` (the folder is emptied at the start of each run), then send
+   `outputs/<cohort_id>_results_<date>.zip` to LSHTM.
+
+### Standard names
+
+The code uses **RAAB7 variable names and codes** wherever RAAB7 has an
+equivalent, so a RAAB7-format dataset needs almost no mapping. Where RAAB7 has
+no equivalent (follow-up timing, death, best-corrected VA), the code uses new
+names in the same style. `data_dictionary.csv` lists them all.
+
+| Table | One row per | Key contents |
+|---|---|---|
+| `exams` | participant × examination (including baseline) | wave, days from baseline, VA per eye, lens status, cause, surgery |
+| `persons` | participant in the baseline sample | age at baseline, sex, cluster/stratum/weight, vital status, death date |
+
+If your data have one row per person with columns such as `va_re_base` and
+`va_re_fu1`, reshape them to one row per wave first:
+
+```r
+long <- reshape(wide, direction = "long", idvar = "id", timevar = "exam_wave",
+                varying = list(c("va_re_base", "va_re_fu1"), c("va_le_base", "va_le_fu1"),
+                               c("days_base", "days_fu1")),
+                v.names = c("va_re", "va_le", "exam_days"), times = 0:1)
+```
+
+### Outputs
+
+| File | Contents |
+|---|---|
+| `table0_flow.csv` | Sample flow and exclusions |
+| `table1_cohort.csv` | Plan Table 1 |
+| `table2_transitions.csv` | Plan Table 2 (states as observed), for each consecutive pair of waves |
+| `aggregate_template_age_sex.csv` | Plan section 8 template: interval × interval length × age group × sex × state |
+| `mortality_template_age_sex.csv` | Deaths, vital status, operations and person-years by baseline state × age group × sex |
+| `incidence_progression_descriptive.csv` | Cumulative incidence and progression proportions (descriptive only) |
+| `ltfu_comparison.csv`, `ltfu_age_summary.csv` | Baseline characteristics by follow-up status |
+| `implausible_transitions.csv` | Observed improvements without surgery (data-quality check) |
+| `table5_mortality_*.csv`, `events_by_state_age_sex.csv` | Plan Table 5, and deaths and operations by state, age and sex |
+| `msm_*.csv` | Multi-state model parameters, Q and 1-year P at ages 55/65/75/85, death intensity ratios by state, likelihood-ratio tests, model checks (`msm_check_*`), deaths by last observed state |
+| `glm_*.csv` | Binomial regression coefficients, and predicted annual rates and probabilities |
+| `mortality_hazard_ratios.csv`, `mortality_hazard_ratios_by_age.csv` | Hazard ratios by baseline state, and age-specific HRs from the state × age interaction model |
+| `model_estimates.rds` | All estimates, including variance-covariance matrices, for pooling |
+| `data_checks.csv`, `run_log.txt`, `session_info.txt` | Checks and run details |
+
+**Small cells.** Tables are not suppressed by default. If your data-sharing
+agreement requires it, set `disclosure_threshold` in `00_config.R` and tell
+LSHTM. Counts from 1 to (threshold − 1) are then blanked, plus the next smallest
+cell in a row where only one was blanked. Blanking loses information from the
+groups with few events, so please use it only if it is required.
+
+## Route 3: fill in the template
+
+Open `template/ecsc_unmet_need_aggregate_template.xlsx`. The `start_here`
+sheet repeats the decision tree. The `definitions` sheet gives every rule you
+need to tabulate. Fill in the yellow cells on these sheets:
+
+- `cohort`: cohort details and methods
+- `flow`: numbers at each exclusion step
+- `transitions`: counts of the state at the start of each interval by the
+  status at the end of it. There is one row per interval × interval-length
+  category × age group × sex × starting state. Copy the block of rows for each
+  further interval.
+- `mortality`: deaths, vital status, operations and person-years by **baseline**
+  state, age group and sex
+- `implausible`: improvements without surgery, as observed
+
+Enter 0 for zero counts; don't leave count cells blank. The state definitions are the
+same as in the code (below). In particular, **carry each person's worst state
+forward** before tabulating `transitions` and `mortality`.
+
+## How states are defined (all routes)
+
+For each eye, use the **better of pinhole and best-corrected VA**, banded at
+6/12, 6/18, 6/60 and 3/60. These eye-level rules match the RAAB7 reporting
+scripts.
+
+- **Operated eye:** aphakia (not couching) or pseudophakia, or no view of the
+  lens with cataract surgical complications as the cause.
+- **Operable eye at threshold T:** a lens opacity, with cataract the cause of
+  VI, and VA worse than T.
+- **Unmet need at T (eCSC "z case"):** VA worse than T in both eyes, neither
+  eye operated, and at least one eye operable at T.
+
+| State | Definition |
+|---|---|
+| No unmet need: cataract-free | Not unmet need at 6/12. This includes VI from other causes |
+| No unmet need: mild | Unmet need at 6/12 but not at 6/18 |
+| Unmet need [<6/18–6/60] | Unmet need at 6/18 but not at 6/60 |
+| Unmet need [<6/60–3/60] | Unmet need at 6/60 but not at 3/60 |
+| Unmet need [<3/60] | Unmet need at 3/60 |
+| Operated | Either eye operated (the first eye is enough) |
+| Died | |
+
+- **No regression.** Unmet need for cataract surgery can't resolve without
+  surgery. Within each person the state only moves forward: if an examination
+  looks better than an earlier one, the earlier, worse state is kept. Table 2
+  and the implausible-transitions check report states as observed.
+- **When cause is not recorded**, VI in an eye counts as due to cataract if the
+  lens has an opacity and no other pathology is recorded. A sensitivity
+  analysis counts any lens opacity.
+- **Included:** participants examined at baseline, aged 40 or over, with sex
+  known. **Excluded:** anyone with cataract surgery in either eye before
+  baseline.
+- **Intervals:** each consecutive pair of examinations a person attended.
+  People last examined before the final wave get one more interval to the next
+  wave, with the outcome died, alive not re-examined, or vital status unknown.
+  The **interval length** category uses the actual gap between exams, or the
+  gap to the next wave's median date for those not re-examined.
+
+## What the code runs (Routes 1 and 2)
+
+**Incidence and progression**
+
+- **Multi-state model** (`msm`):
+  - progression between adjacent states only, with no regression
+  - surgery from any living state
+  - one death intensity shared by "no unmet need" and "operated", and a
+    separate death intensity for each unmet-need state, so mortality can vary
+    by impairment threshold
+  - a second model with one death intensity shared by the unmet-need states,
+    used as a fallback and to test, by a likelihood-ratio test, whether mortality
+    differs by threshold
+  - age at baseline, per 10 years and centred at 65, with one effect shared by
+    the progression transitions, one by the surgery transitions and one by the
+    death transitions. The surgery age effect stops any age pattern in surgery
+    from being absorbed into the progression rates
+  - "mild" as a covariate on incidence
+  - sex as a covariate on surgery and death; a second model adds sex on
+    progression, and a likelihood-ratio test checks whether men and women
+    progress at different rates
+  - optional: one surgery intensity shared by the unmet-need states
+    (`msm_share_surgery_unmet`)
+  - model checks: observed vs expected deaths and states at the next wave by
+    baseline state, and predicted vs observed cumulative incidence
+- **Binomial regression** for each transition: cloglog link with offset log(t),
+  so the coefficients are log annual rates. Covariates are age and sex, and the
+  survey design comes from `survey::svyglm`. Surgery is handled two ways: (a)
+  excluded and (b) counted as the event.
+
+**Mortality**
+
+- Cox regression with age as the time scale, if dates of death are available
+- Binomial cloglog regression with offset log(t) on vital status
+- Both use baseline state as the exposure, with cataract-free as the reference,
+  are adjusted for age and sex, and use cluster-robust standard errors
+- The ratio of death intensities from the multi-state model, for each
+  unmet-need state against no unmet need. This uses current state
+
+**Sensitivity analyses**
+
+- The two most severe states merged (<6/60)
+- Aged 50+ only
+- Age modelled as a spline
+- Inverse-probability weights for loss to follow-up
+- Bounds for unknown vital status: all died, or all survived
+- Hidden Markov model allowing the observed state to be one band off the true
+  state (misclassification probability `hmm_misclassification`, default 0.05,
+  fixed because it can't be estimated from two waves). This is an alternative to
+  carrying the worst state forward
+- Linear-spline age in the multi-state model (knots `msm_spline_knots`, default
+  60 and 70)
+- Effect modification by age: a state × age interaction with age continuous, in the hazard-ratio models and the multi-state model (a separate age effect on unmet-need death). Age-specific ratios are reported at 55, 65, 75 and 85
+- Alternative cause attribution (any lens opacity)
+
+## Notes
+
+- msm may warn that some subjects "only have one complete observation". These
+  are people seen only at baseline. The warning is expected.
+- If a model fails to converge, the run continues and the failure is written to
+  `run_log.txt`. Please send the log with your results.
