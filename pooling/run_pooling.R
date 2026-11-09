@@ -32,7 +32,8 @@ w <- function(df, name) if (!is.null(df) && nrow(df)) write.csv(df, file.path(ou
 overview <- do.call(rbind, lapply(returns, function(r) data.frame(
   cohort = r$cohort_id, region = ifelse(is.null(r$region), "", r$region), source = r$source,
   n_transition_rows = if (is.null(r$transitions)) 0 else nrow(r$transitions),
-  msm_converged = isTRUE(r$estimates$msm$main$converged))))
+  msm_converged = isTRUE(r$estimates$msm$main$converged),
+  msm_severe_states_merged = isTRUE(r$estimates$msm$main$spec$merge_34))))
 w(overview, "cohort_overview.csv")
 T1_COLS <- c("cohort_id", "country", "region", "baseline_years", "n_followup_waves", "wave_median_years",
              "mean_followup_years", "examined_baseline_n", "reexamined_n", "died_n", "alive_not_reexamined_n",
@@ -81,7 +82,7 @@ sens_params <- list(shared_death = MSM_POOL_PARAMS_SHARED, hmm = MSM_POOL_PARAMS
                     merged_34 = c("logbaseline:1-2", "logbaseline:2-3", "age_c:1-2", "mild:1-2",
                                   "logbaseline:1-5", "logbaseline:2-5", "logbaseline:3-5", "age_c:1-5"))
 for (sm in names(sens_params)) {
-  e <- msm_cohort_estimates(code_returns, sm)
+  e <- if (sm == "merged_34") msm_cohort_estimates_merged(code_returns) else msm_cohort_estimates(code_returns, sm)
   if (length(e)) {
     pr <- intersect(sens_params[[sm]], Reduce(intersect, lapply(e, function(x) names(x$b))))
     ps <- pool_mv(e, pr)

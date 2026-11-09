@@ -47,11 +47,29 @@ pool_mv <- function(est_list, params) {
 }
 
 # ---- msm ---------------------------------------------------------------------------
+# Merged-state results: each cohort's merged_34 sensitivity model, or its main
+# model if it merged the severe states (msm_merge_severe = TRUE)
+msm_cohort_estimates_merged <- function(returns) {
+  out <- msm_cohort_estimates(returns, "merged_34")
+  for (r in returns) {
+    m <- r$estimates$msm$main
+    if (!is.null(m) && isTRUE(m$spec$merge_34) && isTRUE(m$converged) && !is.null(m$covmat)) {
+      one <- msm_cohort_estimates(list(list(cohort_id = r$cohort_id, region = r$region,
+                                            estimates = list(msm = list(merged_34 = m)))), "merged_34")
+      out[[r$cohort_id]] <- one[[1]]
+    }
+  }
+  out
+}
+
 msm_cohort_estimates <- function(returns, model = "main") {
   out <- list()
   for (r in returns) {
     m <- r$estimates$msm[[model]]
     if (is.null(m) || !isTRUE(m$converged) || is.null(m$covmat)) next
+    # cohorts that merged the severe states have different state numbers: they
+    # are pooled with the merged-state results, not with the main model
+    if (model != "merged_34" && isTRUE(m$spec$merge_34)) next
     p <- m$params
     p <- p[!duplicated(p$parameter), ]
     b <- setNames(p$estimate, p$parameter)

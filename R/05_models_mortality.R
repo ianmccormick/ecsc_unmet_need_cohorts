@@ -14,8 +14,9 @@ mort_data <- function(ad, unknown = c("exclude", "all_died", "all_survived")) {
   if (unknown == "exclude") pe <- pe[!unk, ]
   else { pe$died[unk] <- unknown == "all_died"; pe$vital_status_known[unk] <- TRUE }
   # Time to ascertainment of vital status: last date known alive, otherwise the
-  # final wave; for deaths without date, the final wave
-  pe$t_vs <- ifelse(!is.na(pe$last_alive_days) & !(pe$died %in% TRUE), pe$last_alive_days, ad$final_wave_days) / 365.25
+  # date vital status was checked, else the final wave (deaths without a date likewise)
+  pe$t_vs <- ifelse(!is.na(pe$last_alive_days) & !(pe$died %in% TRUE), pe$last_alive_days,
+             ifelse(!is.na(pe$vital_status_days), pe$vital_status_days, ad$final_wave_days)) / 365.25
   pe$cluster <- ifelse(is.na(pe$clusterId), pe$participantId, pe$clusterId)
   pe
 }

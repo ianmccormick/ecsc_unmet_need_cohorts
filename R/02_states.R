@@ -168,9 +168,12 @@ build_analysis_data <- function(h, cause_rule = "main", min_age = settings$min_a
                   ifelse(pe$last_wave == max(waves), "reexamined_final", "alive_not_reexamined")))
 
   # end of follow-up (days) for mortality analyses
+  # (alive: last date known alive, else the date vital status was checked,
+  #  else the final wave)
   pe$end_days <- ifelse(pe$died %in% TRUE, pe$death_days,
                  ifelse(!is.na(pe$last_alive_days), pe$last_alive_days,
-                        pmax(final_wave_days, pe$last_days, na.rm = TRUE)))
+                 ifelse(!is.na(pe$vital_status_days), pe$vital_status_days,
+                        pmax(final_wave_days, pe$last_days, na.rm = TRUE))))
   bad_death <- pe$died %in% TRUE & !is.na(pe$death_days) & pe$death_days < pe$last_days
   if (any(bad_death)) add_check("Death date before last examination (death date set to NA)", "WARNING", sum(bad_death))
   pe$death_days[bad_death] <- NA
@@ -261,8 +264,10 @@ build_msm_data <- function(ad, merge_34 = FALSE) {
                                         state = 5, obstype = 1L, mild = 0L))
   # deaths
   dead <- pe[pe$died %in% TRUE, ]
-  # undated deaths: known only to be dead by the end of follow-up (final wave)
-  dd <- ifelse(!is.na(dead$death_days), dead$death_days, ad$final_wave_days)
+  # undated deaths: known only to be dead by the date vital status was checked
+  # (vital_status_days), or by the final wave if that date is not given
+  dd <- ifelse(!is.na(dead$death_days), dead$death_days,
+        ifelse(!is.na(dead$vital_status_days), dead$vital_status_days, ad$final_wave_days))
   dd <- ifelse(dd <= dead$last_days, NA, dd)
   d <- rbind(d, data.frame(participantId = dead$participantId, days = dd, state = 6,
                            obstype = ifelse(!is.na(dead$death_days), 3L, 1L), mild = 0L)[!is.na(dd), ])

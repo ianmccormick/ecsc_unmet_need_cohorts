@@ -73,7 +73,7 @@ msm_spec <- function(merge_34 = FALSE, allow_regression = FALSE, sex_on_progress
   constraint$female <- as.integer(factor(type_grp[fem], levels = unique(type_grp[fem])))
   list(Q = Q, labels = lab, qconstraint = qconstraint, covariates = covs, constraint = constraint,
        n_states = ns, dead = dead, op = op, un = un, prog = prog, age_death_by_unmet = age_death_by_unmet,
-       spline_knots = spline_knots, sex = TRUE)
+       spline_knots = spline_knots, sex = TRUE, merge_34 = merge_34)
 }
 
 # Age terms: linear, plus linear-spline terms max(age - knot, 0) / 10
@@ -212,7 +212,7 @@ summarise_msm_ <- function(fit, spec, md, name, ad = NULL) {
        death_ratio = dr, death_ratio_by_age = dr_age,
        model_check = if (!is.null(ad)) tryCatch(model_check_baseline(fit, spec, ad), error = function(e) NULL),
        cuminc_check = if (!is.null(ad)) tryCatch(predicted_cuminc(fit, spec, ad), error = function(e) NULL),
-       spec = spec[c("labels", "qconstraint", "constraint", "spline_knots")])
+       spec = spec[c("labels", "qconstraint", "constraint", "spline_knots", "merge_34")])
 }
 
 # ---- model checks (plan section 4.5; after the colleague's 04_msm.R) ------------
@@ -222,9 +222,11 @@ summarise_msm_ <- function(fit, spec, md, name, ad = NULL) {
 #   A. died vs alive, among everyone with known vital status at the next wave
 #   B. state among those re-examined alive (expected renormalised over the
 #      living states)
-first_intervals <- function(ad) {
+# msm state number for each named state (with severe states merged if needed)
+msm_state_of <- function(x, merged) { s <- MSM_STATE[x]; if (merged) { s[s == 4] <- 3; s[s == 5] <- 4 }; s }
+first_intervals <- function(ad, merged = FALSE) {
   iv <- ad$intervals[ad$intervals$from_wave == 0 & !is.na(ad$intervals$t_scheduled) & ad$intervals$t_scheduled > 0, ]
-  iv$from <- MSM_STATE[iv$from_state]
+  iv$from <- msm_state_of(iv$from_state, merged)
   iv$key <- paste(iv$from, iv$from_state == "mild", round(iv$age_start, 1), iv$female, round(iv$t_scheduled, 2))
   iv
 }
@@ -237,7 +239,8 @@ expected_P <- function(fit, spec, iv) {
   P[match(iv$key, u$key), , drop = FALSE]
 }
 model_check_baseline <- function(fit, spec, ad) {
-  iv <- first_intervals(ad)
+  merged <- isTRUE(spec$merge_34)
+  iv <- first_intervals(ad, merged)
   iv <- iv[iv$outcome %in% c(STATES6, "died", "alive_not_reexamined"), ]
   E <- expected_P(fit, spec, iv)
   grp <- factor(iv$from_state, FROM_STATES)
@@ -247,12 +250,13 @@ model_check_baseline <- function(fit, spec, ad) {
   ex <- iv$outcome %in% STATES6
   El <- E[ex, 1:spec$op, drop = FALSE]; El <- El / rowSums(El)
   g <- droplevels(grp[ex])
-  to <- factor(MSM_STATE[iv$outcome[ex]], levels = 1:spec$op)
+  to <- factor(msm_state_of(iv$outcome[ex], merged), levels = 1:spec$op)
   obs <- table(g, to)
   expd <- rowsum(El, g)[rownames(obs), , drop = FALSE]
   B <- data.frame(check = "B. State at next wave among those re-examined",
                   baseline_state = rep(rownames(obs), each = spec$op),
-                  followup_state = rep(c("no unmet need", "un_618_660", "un_660_360", "un_lt360", "operated")[1:spec$op], nrow(obs)),
+                  followup_state = rep(if (merged) c("no unmet need", "un_618_660", "un_lt660", "operated")
+                                       else c("no unmet need", "un_618_660", "un_660_360", "un_lt360", "operated"), nrow(obs)),
                   n = rep(rowSums(obs), each = spec$op), observed = as.vector(t(obs)), expected = round(as.vector(t(expd)), 1))
   out <- rbind(A, B)
   out$obs_minus_exp <- round(out$observed - out$expected, 1)
@@ -263,7 +267,7 @@ model_check_baseline <- function(fit, spec, ad) {
 # to the model): P(unmet need or operated at t | alive), from no unmet need at
 # baseline, over each person's own interval, and at the standard ages for t = 5.
 predicted_cuminc <- function(fit, spec, ad) {
-  iv <- first_intervals(ad)
+  iv <- first_intervals(ad, isTRUE(spec$merge_34))
   iv <- iv[iv$from_state %in% c("cataract_free", "mild") & iv$outcome %in% STATES6, ]
   E <- expected_P(fit, spec, iv)
   iv$pred <- rowSums(E[, 2:spec$op, drop = FALSE]) / (1 - E[, spec$dead])
@@ -302,33 +306,56 @@ lrt <- function(small, big, test) {
   data.frame(test = test, lr_stat = lr, df = df, p = pchisq(lr, df, lower.tail = FALSE))
 }
 
+# Too few deaths in an unmet-need state makes its death intensity impossible
+# to estimate, and the model fails to converge. Flag this and point to the fix.
+SPARSE_DEATHS <- 10
+check_sparse_states <- function(dls, main_ok, merged) {
+  un <- dls[dls$last_state_before_death %in% c("un_618_660", "un_660_360", "un_lt360"), ]
+  few <- un$last_state_before_death[un$deaths < SPARSE_DEATHS]
+  msg <- NULL
+  if (!merged && (length(few) || !main_ok))
+    msg <- paste0("Main multi-state model ", if (!main_ok) "did not converge" else "may be unstable",
+                  if (length(few)) paste0("; fewer than ", SPARSE_DEATHS, " deaths after: ", paste(few, collapse = ", ")),
+                  ". Consider setting msm_merge_severe = TRUE in section 7 of the config ",
+                  "(combines the two most severe unmet-need states) and re-running.")
+  if (!is.null(msg)) { log_msg("WARNING: ", msg); add_check("Sparse unmet-need states in multi-state model", "WARNING", NA, msg) }
+  invisible(msg)
+}
+
 run_msm_models <- function(ad) {
   out <- list()
   pci <- settings$msm_period_cuts
-  md <- build_msm_data(ad)
-  sp <- msm_spec()
-  log_msg("Fitting msm (main, separate death intensity per unmet-need state) on ",
+  # msm_merge_severe = TRUE: the two most severe unmet-need states are combined
+  # in every multi-state model for this cohort
+  merge <- isTRUE(settings$msm_merge_severe)
+  md_full <- build_msm_data(ad)
+  out$deaths_by_last_state <- deaths_by_last_state(md_full)
+  md <- if (merge) build_msm_data(ad, merge_34 = TRUE) else md_full
+  S <- function(...) msm_spec(merge_34 = merge, ...)
+  sp <- S()
+  log_msg("Fitting msm (main, separate death intensity per unmet-need state",
+          if (merge) "; severe states merged" else "", ") on ",
           length(unique(md$participantId)), " persons, ", nrow(md), " observations")
-  out$deaths_by_last_state <- deaths_by_last_state(md)
   out$main <- summarise_msm(fit_msm(md, sp, pci), sp, md, "msm_main", ad = ad)
+  check_sparse_states(out$deaths_by_last_state, isTRUE(out$main$converged), merge)
   # Shared death intensity for unmet-need states: fallback, and a test of
   # whether mortality differs by impairment threshold
   log_msg("Fitting msm with shared death intensity for unmet-need states")
-  sp_sh <- msm_spec(separate_death = FALSE)
+  sp_sh <- S(separate_death = FALSE)
   out$shared_death <- summarise_msm(fit_msm(md, sp_sh, pci), sp_sh, md, "msm_shared_death")
   out$death_lrt <- lrt(out$shared_death, out$main, "death intensity differs by unmet-need state")
   log_msg("Fitting msm + sex")
-  sp_sex <- msm_spec(sex_on_progression = TRUE)
+  sp_sex <- S(sex_on_progression = TRUE)
   out$sex <- summarise_msm(fit_msm(md, sp_sex, pci), sp_sex, md, "msm_sex")
   out$sex_lrt <- lrt(out$main, out$sex, "sex effect on progression (men vs women)")
   if (isTRUE(settings$run_sensitivity)) {
     log_msg("msm sensitivity: separate age effect on unmet-need death (effect modification by age)")
-    sp_ad <- msm_spec(age_death_by_unmet = TRUE)
+    sp_ad <- S(age_death_by_unmet = TRUE)
     out$age_death <- summarise_msm(fit_msm(md, sp_ad, pci), sp_ad, md, "msm_age_by_state_death")
     out$age_death_lrt <- lrt(out$main, out$age_death, "age effect on death differs for unmet-need states")
     if (length(settings$msm_spline_knots)) {
       log_msg("msm sensitivity: linear-spline age (knots ", paste(settings$msm_spline_knots, collapse = ", "), ")")
-      sp_sp <- msm_spec(spline_knots = settings$msm_spline_knots)
+      sp_sp <- S(spline_knots = settings$msm_spline_knots)
       out$age_spline <- summarise_msm(fit_msm(md, sp_sp, pci), sp_sp, md, "msm_age_spline")
       out$age_spline_lrt <- lrt(out$main, out$age_spline, "spline vs linear age")
     }
@@ -338,10 +365,12 @@ run_msm_models <- function(ad) {
       out$hmm <- summarise_msm(fit_msm(md, sp, pci, hidden = TRUE, misc = settings$hmm_misclassification,
                                        estimate_misc = isTRUE(settings$hmm_estimate_misc)), sp, md, "msm_hmm")
     }
-    log_msg("msm sensitivity: states 3+4 merged")
-    md34 <- build_msm_data(ad, merge_34 = TRUE)
-    sp34 <- msm_spec(merge_34 = TRUE)
-    out$merged_34 <- summarise_msm(fit_msm(md34, sp34, pci), sp34, md34, "msm_merged_34")
+    if (!merge) {
+      log_msg("msm sensitivity: states 3+4 merged")
+      md34 <- build_msm_data(ad, merge_34 = TRUE)
+      sp34 <- msm_spec(merge_34 = TRUE)
+      out$merged_34 <- summarise_msm(fit_msm(md34, sp34, pci), sp34, md34, "msm_merged_34")
+    }
     log_msg("msm sensitivity: aged 50+")
     md50 <- md[md$age >= 50, ]
     out$age50 <- summarise_msm(fit_msm(md50, sp, pci), sp, md50, "msm_age50plus")

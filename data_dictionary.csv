@@ -34,3 +34,4 @@ persons,death_days,new,no,number,,Days from baseline to death
 persons,death_date,new,alternative to death_days,date,,Date of death (needs baseline_date)
 persons,baseline_date,new,no,date,,Baseline examination date (only needed with death_date)
 persons,last_alive_days,new,no,number,,Days from baseline to the last date the person was known to be alive (e.g. registry linkage date)
+persons,vital_status_days,new,no,number,,"Days from baseline to the date vital status (alive or dead) was checked, e.g. the follow-up visit to the person's cluster. Used as the 'dead by' time for deaths without a date, and as end of follow-up for people known to be alive"

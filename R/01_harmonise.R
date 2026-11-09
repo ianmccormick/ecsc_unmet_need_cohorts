@@ -140,13 +140,14 @@ harmonise <- function(raw) {
     if (!"baseline_date" %in% names(pe)) stop("death_date needs baseline_date.", call. = FALSE)
     pe$death_days <- days_between(pe$death_date, pe$baseline_date)
   }
-  for (v in c("death_days", "last_alive_days", "weight"))
+  for (v in c("death_days", "last_alive_days", "vital_status_days", "weight"))
     if (v %in% names(pe)) pe[[v]] <- suppressWarnings(as.numeric(pe[[v]]))
   if (!"clusterId" %in% names(pe)) pe$clusterId <- NA
   if (!"stratumId" %in% names(pe)) pe$stratumId <- NA
   if (!"weight"    %in% names(pe)) pe$weight    <- NA
   if (!"death_days"      %in% names(pe)) pe$death_days      <- NA_real_
   if (!"last_alive_days" %in% names(pe)) pe$last_alive_days <- NA_real_
+  if (!"vital_status_days" %in% names(pe)) pe$vital_status_days <- NA_real_
   # unknown vital status cannot be "died"
   pe$died[is.na(pe$vital_status_known) | !pe$vital_status_known] <- NA
   dup <- sum(duplicated(pe$participantId))
