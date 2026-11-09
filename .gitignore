@@ -9,3 +9,4 @@ pooling/returns/
 pooling/results/
 ecsc_unmet_need_cohort_pack_*.zip
 .DS_Store
+config_*.R
