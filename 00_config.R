@@ -49,13 +49,46 @@ cohort <- list(
 #  persons_raw : ONE ROW PER PARTICIPANT in the baseline sample: survey design
 #                variables, vital status and death.
 #
-# If all your variables are in one wide file, see the example in
-# README.md ("Reshaping a wide file") for converting it to these two tables.
+# Use OPTION A or OPTION B below and delete (or leave commented) the other.
 
 load_cohort_data <- function() {
   # --- EDIT BELOW -----------------------------------------------------------
+
+  # OPTION A: your data are already in two tables (one row per exam, and one
+  # row per person). This is what the simulated example data use.
   exams_raw   <- read.csv("data/simulated_exams.csv",   stringsAsFactors = FALSE)
   persons_raw <- read.csv("data/simulated_persons.csv", stringsAsFactors = FALSE)
+
+  # OPTION B: your data are WIDE (one row per person, with baseline and
+  # follow-up columns side by side). Build one data frame per examination with
+  # the SAME column names, then stack them. Replace the example column names
+  # (after "wide$") with yours, and add any other exam variables you have
+  # (presenting VA, best-corrected VA, cause, surgery ...) to every block.
+  # The names on the left are then mapped to standard names in section 3.
+  #
+  # wide <- read.csv("data/my_cohort.csv", stringsAsFactors = FALSE)
+  #
+  # baseline <- data.frame(
+  #   id        = wide$id,
+  #   exam_wave = 0,
+  #   exam_days = 0,
+  #   va_pin_re = wide$va_pin_re_bl,  va_pin_le = wide$va_pin_le_bl,
+  #   lens_re   = wide$lens_re_bl,    lens_le   = wide$lens_le_bl,
+  #   stringsAsFactors = FALSE)
+  #
+  # followup1 <- data.frame(
+  #   id        = wide$id,
+  #   exam_wave = 1,
+  #   exam_days = wide$days_to_fu1,     # days from baseline to this exam
+  #   va_pin_re = wide$va_pin_re_fu1, va_pin_le = wide$va_pin_le_fu1,
+  #   lens_re   = wide$lens_re_fu1,   lens_le   = wide$lens_le_fu1,
+  #   stringsAsFactors = FALSE)
+  #
+  # # copy the followup1 block for each further follow-up (exam_wave = 2, ...)
+  #
+  # exams_raw   <- rbind(baseline, followup1)   # one row per person per exam
+  # persons_raw <- wide                         # one row per person
+
   # --- EDIT ABOVE -----------------------------------------------------------
   list(exams = exams_raw, persons = persons_raw)
 }

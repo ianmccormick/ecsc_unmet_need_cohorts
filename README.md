@@ -109,15 +109,9 @@ names in the same style. `data_dictionary.csv` lists them all.
 | `exams` | participant × examination (including baseline) | wave, days from baseline, VA per eye, lens status, cause, surgery |
 | `persons` | participant in the baseline sample | age at baseline, sex, cluster/stratum/weight, vital status, death date |
 
-If your data have one row per person with columns such as `va_re_base` and
-`va_re_fu1`, reshape them to one row per wave first:
-
-```r
-long <- reshape(wide, direction = "long", idvar = "id", timevar = "exam_wave",
-                varying = list(c("va_re_base", "va_re_fu1"), c("va_le_base", "va_le_fu1"),
-                               c("days_base", "days_fu1")),
-                v.names = c("va_re", "va_le", "exam_days"), times = 0:1)
-```
+If your data are **wide** (one row per person, with baseline and follow-up
+columns side by side), use **option B** in section 2 of `00_config.R`. It
+stacks the baseline and follow-up columns into one row per exam.
 
 ### Outputs
 
