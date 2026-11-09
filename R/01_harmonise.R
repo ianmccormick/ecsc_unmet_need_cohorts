@@ -200,6 +200,20 @@ harmonise <- function(raw) {
   if (dup_ex) stop(dup_ex, " duplicated participantId + exam_wave rows in exams_raw.", call. = FALSE)
   neg <- sum(ex$exam_days < 0, na.rm = TRUE)
   if (neg) add_check("Negative exam_days", "WARNING", neg)
+  # impossible follow-up times (e.g. a typo in the year of a date) stop the
+  # multi-state model converging, so stop here with the IDs to fix
+  too_long <- !is.na(ex$exam_days) & ex$exam_days > 50 * 365.25
+  if (any(too_long))
+    stop("Follow-up time over 50 years for ", sum(too_long), " exam(s), probably a date error. ",
+         "Participant IDs: ", paste(head(unique(ex$participantId[too_long]), 20), collapse = ", "),
+         ". Please correct these in your data and re-run.", call. = FALSE)
+  for (v in c("death_days", "last_alive_days", "vital_status_days")) {
+    bad <- !is.na(pe[[v]]) & (pe[[v]] > 50 * 365.25 | pe[[v]] < 0)
+    if (any(bad))
+      stop(v, " is negative or over 50 years for ", sum(bad), " person(s), probably a date error. ",
+           "Participant IDs: ", paste(head(pe$participantId[bad], 20), collapse = ", "),
+           ". Please correct these in your data and re-run.", call. = FALSE)
+  }
   base_nonzero <- sum(ex$exam_wave == 0 & ex$exam_days != 0, na.rm = TRUE)
   if (base_nonzero) add_check("Baseline rows with exam_days != 0 (set to 0)", "WARNING", base_nonzero)
   ex$exam_days[ex$exam_wave == 0] <- 0
