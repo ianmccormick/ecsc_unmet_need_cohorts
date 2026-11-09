@@ -8,7 +8,14 @@
 # Sensitivity: every cohort analysed with the same aggregate cloglog model.
 # =============================================================================
 
-HR_STATES <- c("mild", "un_618_660", "un_660_360", "un_lt360")
+HR_STATES <- c("mild", "un_618_660", "un_660_360", "un_lt360", "un_lt660")   # un_lt660 = severe states merged
+# collapse the aggregate mortality table if the cohort merged the severe states
+merge_mortality_rows <- function(mo, r) {
+  if (!isTRUE(r$estimates$settings$msm_merge_severe)) return(mo)
+  mo$baseline_state[mo$baseline_state %in% c("un_660_360", "un_lt360")] <- "un_lt660"
+  num <- intersect(c("n", "vital_known_n", "died_n", "vital_unknown_n", "operations_n", "person_years"), names(mo))
+  aggregate(mo[, num], mo[, c("age_group", "gender", "baseline_state")], function(x) if (all(is.na(x))) NA else sum(x, na.rm = TRUE))
+}
 
 # Aggregate models fitted to the age x sex x baseline-state mortality table
 # (returned by every route). use_py = NA: Poisson if person-years available,
@@ -17,6 +24,7 @@ aggregate_log_hr <- function(r, use_py = NA) {
   mo <- r$mortality
   if (is.null(mo) || !nrow(mo)) return(NULL)
   mo <- mo[!is.na(mo$died_n) & !is.na(mo$vital_known_n) & mo$vital_known_n > 0, ]
+  mo <- merge_mortality_rows(mo, r)
   mo$baseline_state <- factor(mo$baseline_state, c("cataract_free", HR_STATES))
   if (is.na(use_py)) use_py <- all(!is.na(mo$person_years)) && sum(mo$person_years) > 0
   fit <- tryCatch({
@@ -87,6 +95,7 @@ cohort_age_interaction <- function(r) {
   mo <- r$mortality
   if (is.null(mo) || !nrow(mo)) return(NULL)
   mo <- mo[!is.na(mo$died_n) & !is.na(mo$vital_known_n) & mo$vital_known_n > 0, ]
+  mo <- merge_mortality_rows(mo, r)
   mo$baseline_state <- factor(mo$baseline_state, c("cataract_free", HR_STATES))
   mo$age_c <- (AGE_MID_M[mo$age_group] - 65) / 10
   use_py <- all(!is.na(mo$person_years)) && sum(mo$person_years) > 0

@@ -6,10 +6,15 @@
 # Standard errors are robust to clustering.
 # =============================================================================
 
+MORT_STATES_MERGED <- c("cataract_free", "mild", "un_618_660", "un_lt660")
 mort_data <- function(ad, unknown = c("exclude", "all_died", "all_survived")) {
   unknown <- match.arg(unknown)
   pe <- ad$persons
-  pe$baseline_state <- factor(pe$baseline_state, FROM_STATES)
+  # msm_merge_severe = TRUE: the two most severe states are combined here too
+  if (isTRUE(settings$msm_merge_severe)) {
+    st <- as.character(pe$baseline_state); st[st %in% c("un_660_360", "un_lt360")] <- "un_lt660"
+    pe$baseline_state <- factor(st, MORT_STATES_MERGED)
+  } else pe$baseline_state <- factor(pe$baseline_state, FROM_STATES)
   unk <- !(pe$vital_status_known %in% TRUE)
   if (unknown == "exclude") pe <- pe[!unk, ]
   else { pe$died[unk] <- unknown == "all_died"; pe$vital_status_known[unk] <- TRUE }
@@ -37,7 +42,7 @@ tidy_coef <- function(est, V, model, n, events, terms_keep = "baseline_state") {
 INT_AGES <- c(55, 65, 75, 85)
 age_specific_hr <- function(coef, V, model) {
   rows <- list()
-  for (st in setdiff(FROM_STATES, "cataract_free")) {
+  for (st in setdiff(union(FROM_STATES, MORT_STATES_MERGED), "cataract_free")) {
     b <- paste0("baseline_state", st); g <- paste0("baseline_state", st, ":age_c")
     if (!all(c(b, g) %in% names(coef))) next
     for (a in INT_AGES) {
