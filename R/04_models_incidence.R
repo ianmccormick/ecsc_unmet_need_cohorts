@@ -102,9 +102,14 @@ fit_msm <- function(md, spec, pci = NULL, hidden = FALSE, misc = 0.05, estimate_
   if (hidden) md <- md[!md$state %in% c(98, 99), ]          # censored rows are not used in the HMM
   md <- md[order(md$participantId, md$years), ]
   md <- md[md$participantId %in% md$participantId[duplicated(md$participantId)], ]   # >= 2 observations
-  censor_states <- list(seq_len(spec$op), spec$op)
+  # censoring codes: 99 = alive, state unknown (any living state); 98 = alive
+  # after surgery. Only pass codes present in the data (avoids msm warnings).
+  cens <- c(99, 98); cst <- list(seq_len(spec$op), spec$op)
+  keep <- cens %in% md$state
+  cens <- cens[keep]; cst <- cst[keep]
+  if (!length(cens)) { cens <- NULL; cst <- NULL }
   Q0 <- tryCatch(msm::crudeinits.msm(state ~ years, subject = participantId, data = md, qmatrix = spec$Q,
-                                     censor = if (!hidden) c(99, 98), censor.states = if (!hidden) censor_states),
+                                     censor = if (!hidden) cens, censor.states = if (!hidden) cst),
                  error = function(e) spec$Q)
   Q0[spec$Q > 0 & Q0 <= 0] <- 0.001
   args <- list(formula = state ~ years, subject = quote(participantId), data = md, qmatrix = Q0,
@@ -112,7 +117,7 @@ fit_msm <- function(md, spec, pci = NULL, hidden = FALSE, misc = 0.05, estimate_
                constraint = spec$constraint, pci = pci,
                center = FALSE,   # baseline intensities at age 65, mild = 0: common reference for pooling
                control = list(maxit = 10000, fnscale = max(1000, nrow(md))))
-  if (!hidden) { args$censor <- c(99, 98); args$censor.states <- censor_states }
+  if (!hidden && length(cens)) { args$censor <- cens; args$censor.states <- if (length(cens) == 1) cst[[1]] else cst }
   if (hidden) {
     nl <- max(spec$un)                                        # living unmet-need states 1..nl
     E <- matrix(0, spec$n_states, spec$n_states)
