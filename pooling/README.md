@@ -34,6 +34,7 @@ output like any Route 2 return.
 | `mortality_state_x_age_interaction.csv`, `mortality_hazard_ratios_by_age_sens.csv` | Effect modification by age: pooled state × age interaction terms (ratio of HRs per 10 years, with p-value) and age-specific HRs at 55–85. Code cohorts use their individual-level interaction model; template cohorts use the aggregate model with age-group midpoints |
 | `msm_death_intensity_ratios_by_age_sens.csv` | The same for the multi-state model: death ratios at 55–85 from the model with a separate age effect on unmet-need death |
 | `*_<region>.csv` | The same analyses by region, where a region has ≥ 3 cohorts |
+| `compare_main_vs_hmm_same_cohorts.csv` | Table 4 probabilities from the main model and the hidden Markov model, pooled over the same cohorts (those where the HMM could be estimated), with the number of cohorts used out of the total |
 | `msm_pooled_parameters_sens_*.csv` | Pooled msm sensitivity models, including the hidden Markov model. The age-spline model is reported per cohort only |
 | `cohort_overview.csv`, `table1_all_cohorts.csv` | What was received from each cohort |
 

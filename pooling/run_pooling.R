@@ -90,6 +90,24 @@ for (sm in names(sens_params)) {
   }
 }
 
+# Hidden Markov model vs main model on the SAME cohorts (the HMM may not be
+# estimable in every cohort), so differences reflect the method, not which
+# cohorts are included. Includes Table 4 probabilities from each.
+e_hmm <- msm_cohort_estimates(code_returns, "hmm")
+if (length(e_hmm)) {
+  same <- names(e_hmm)
+  e_main_same <- msm_est[intersect(names(msm_est), same)]
+  if (length(e_main_same)) {
+    p_main <- pool_mv(e_main_same, MSM_POOL_PARAMS); p_hmm <- pool_mv(e_hmm[names(e_main_same)], MSM_POOL_PARAMS)
+    t4m <- msm_table4(p_main); t4h <- msm_table4(p_hmm)
+    cmp <- rbind(data.frame(model = "main", t4m[, c("transition", "age", "p1", "lcl", "ucl")]),
+                 data.frame(model = "hidden Markov", t4h[, c("transition", "age", "p1", "lcl", "ucl")]))
+    cmp$cohorts <- length(e_main_same)
+    cmp$cohorts_total <- length(msm_est)
+    w(cmp[order(cmp$transition, cmp$age, cmp$model), ], "compare_main_vs_hmm_same_cohorts.csv")
+  }
+}
+
 # ---- binomial regression ----------------------------------------------------------------
 glm_preds <- list()
 for (spec in c("main_excl_surgery", "main_surgery_event", "spline_excl_surgery", "ipw_excl_surgery", "age50_excl_surgery")) {
