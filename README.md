@@ -171,8 +171,10 @@ If your data are **wide** (one row per person, with baseline and follow-up colum
 | `glm_*.csv` | Binomial regression coefficients, and predicted annual rates and probabilities |
 | `mortality_hazard_ratios.csv`, `mortality_hazard_ratios_by_age.csv` | Hazard ratios by baseline state, and age-specific HRs from the state × age interaction model |
 | `model_estimates.rds` | All estimates, including variance-covariance matrices, for pooling |
-| `fig1_transition_rates_by_age.png` | Annual rate of each transition by age, multi-state model vs binomial regression, with 95% bands |
-| `fig2_mortality_hazard_ratios.png` | Mortality hazard ratios by baseline state: main analysis and the vital-status bounds |
+| `fig1_followup_outcomes.png` | What happened to people by the next follow-up, by baseline state (observed) |
+| `fig2_annual_probabilities.png` | Annual probabilities of incidence and progression at ages 55–85: the eCSC inputs |
+| `fig3_mortality_hazard_ratios.png` | Mortality hazard ratios by baseline state: main analysis and the vital-status bounds |
+| `fig4_model_check_rates_by_age.png` | Model check: annual rates by age from the multi-state model and the binomial regression (re-examined survivors) |
 | `data_checks.csv`, `run_log.txt`, `session_info.txt` | Checks and run details |
 
 **Small cells.** Tables are not suppressed by default. If your data-sharing agreement requires it, set `disclosure_threshold` in `00_config.R` and tell LSHTM. Counts from 1 to (threshold − 1) are then blanked, plus the next smallest cell in a row where only one was blanked. Blanking loses information from the groups with few events, so please use it only if it is required.
