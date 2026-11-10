@@ -19,6 +19,11 @@ add_check <- function(check, result, n = NA, detail = "") {
 
 # ---- renaming ---------------------------------------------------------------
 apply_map <- function(d, map, table_name) {
+  # a standard name set to NA in the map means "do not use", even if the data
+  # already contain a column with that name
+  unused <- names(map)[is.na(map) | !nzchar(map)]
+  unused <- setdiff(intersect(unused, names(d)), map[!is.na(map)])
+  if (length(unused)) d <- d[, setdiff(names(d), unused), drop = FALSE]
   map <- map[!is.na(map) & nzchar(map)]
   missing_cols <- setdiff(map, names(d))
   if (length(missing_cols)) {
