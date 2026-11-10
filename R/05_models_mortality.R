@@ -17,7 +17,12 @@ mort_data <- function(ad, unknown = c("exclude", "all_died", "all_survived")) {
   } else pe$baseline_state <- factor(pe$baseline_state, FROM_STATES)
   unk <- !(pe$vital_status_known %in% TRUE)
   if (unknown == "exclude") pe <- pe[!unk, ]
-  else { pe$died[unk] <- unknown == "all_died"; pe$vital_status_known[unk] <- TRUE }
+  else {
+    # bounds: assume all with unknown vital status died / survived to the end of
+    # follow-up (so their last-known-alive date, often baseline, is not used)
+    pe$died[unk] <- unknown == "all_died"; pe$vital_status_known[unk] <- TRUE
+    pe$last_alive_days[unk] <- NA
+  }
   # Time to ascertainment of vital status: last date known alive, otherwise the
   # date vital status was checked, else the final wave (deaths without a date likewise)
   pe$t_vs <- ifelse(!is.na(pe$last_alive_days) & !(pe$died %in% TRUE), pe$last_alive_days,
