@@ -55,6 +55,11 @@ output like any Route 2 return.
 and follow-up schedules. Three take Route 2 and one takes Route 3 (template).
 It runs the full pipeline into `test_run/`.
 
+## Figures for a single cohort
+
+`source("R/06_figures.R"); make_figures("pooling/returns/<cohort folder>")`
+redraws a returned cohort's figures from its `model_estimates.rds` and tables.
+
 ## Building the files for cohorts
 
 - `source("tools/make_excel_template.R")` rebuilds the Excel template from the

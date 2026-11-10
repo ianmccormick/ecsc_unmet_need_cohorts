@@ -119,6 +119,9 @@ estimates <- list(
   wave_days = ad$wave_days)
 saveRDS(estimates, file.path(outdir, "model_estimates.rds"))
 
+# Figures (never stop the run if one fails)
+make_figures(outdir, estimates)
+
 checks <- unique(bind(.checks$rows))
 wcsv(checks, "data_checks.csv")
 writeLines(.run_log, file.path(outdir, "run_log.txt"))
