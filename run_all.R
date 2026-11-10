@@ -27,6 +27,17 @@ log_msg("Cohort: ", cohort$cohort_name, " (", cohort$cohort_id, ")")
 
 # ---- 1. load and harmonise -----------------------------------------------------
 raw <- load_cohort_data()
+
+# Treat empty or blank text as missing, whatever loader the cohort used
+# (read.csv, haven::read_dta and Excel imports can all return "" or spaces)
+blank_to_na <- function(df) {
+  ch <- vapply(df, is.character, logical(1))
+  df[ch] <- lapply(df[ch], function(x) { x <- trimws(x); x[x == ""] <- NA; x })
+  df
+}
+raw$exams   <- blank_to_na(raw$exams)
+raw$persons <- blank_to_na(raw$persons)
+
 h   <- harmonise(raw)
 
 # ---- 2. states and analysis datasets --------------------------------------------
@@ -45,12 +56,19 @@ mort_res <- run_mortality_models(ad)
 
 # ---- 6. sensitivity: alternative cause attribution (any lens opacity) -----------------
 alt_res <- NULL
-if (isTRUE(settings$run_sensitivity)) {
+# Only informative if the cohort supplies cause of VI or other eye disease;
+# otherwise "any lens opacity" is already the rule and the result is identical.
+has_cause_info <- any(!is.na(unlist(h$exams[intersect(c("poor_vision_cause_right", "poor_vision_cause_left",
+                                                         "other_pathology_right", "other_pathology_left"), names(h$exams))])))
+if (isTRUE(settings$run_sensitivity) && !has_cause_info)
+  log_msg("Sensitivity: cause rule skipped (no cause or other eye disease data, so it would match the main analysis)")
+if (isTRUE(settings$run_sensitivity) && has_cause_info) {
   log_msg("Sensitivity: cause rule = any lens opacity")
   ad_alt <- build_analysis_data(h, cause_rule = "opacity_only")
   write.csv(suppress_counts(table2(ad_alt), c(OUTCOMES, "total")),
             file.path(outdir, "table2_transitions_cause_opacity_only.csv"), row.names = FALSE, na = "")
-  md_alt <- build_msm_data(ad_alt); sp <- msm_spec()
+  merge <- isTRUE(settings$msm_merge_severe)
+  md_alt <- build_msm_data(ad_alt, merge_34 = merge); sp <- msm_spec(merge_34 = merge)
   alt_res <- list(
     msm  = summarise_msm(fit_msm(md_alt, sp, settings$msm_period_cuts), sp, md_alt, "msm_cause_opacity_only"),
     glm  = lapply(GLM_TRANSITIONS, function(tr) fit_glm_one(ad_alt$intervals, tr, "exclude")),
