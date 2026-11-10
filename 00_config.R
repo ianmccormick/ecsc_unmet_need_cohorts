@@ -151,7 +151,10 @@ person_map <- c(
   death_days         = "death_days",          #     days from baseline to death
   death_date         = NA,                    #     ... or date of death (then death_days = NA)
   baseline_date      = NA,                    #     needed only if you give death_date / date
-  last_alive_days    = "last_alive_days"      #     days from baseline to last date known alive
+  last_alive_days    = "last_alive_days",     #     days from baseline to last date known alive
+  vital_status_days  = NA                     #     days from baseline to the date vital status was
+                                              #     checked (alive or dead), e.g. the follow-up visit
+                                              #     to each cluster. Used for deaths without a date.
 )
 
 
@@ -197,6 +200,7 @@ poor_vision_cause_codes <- c(
   "poor_vision_cause_cataract_untreated"              = "poor_vision_cause_cataract_untreated",
   "poor_vision_cause_cataract_surgical_complications" = "poor_vision_cause_cataract_surgical_complications",
   "poor_vision_cause_not_examined"                    = "poor_vision_cause_not_examined",
+  "poor_vision_cause_other"                           = "poor_vision_cause_other",
   "poor_vision_cause_uncorrected_refractive_error"    = "poor_vision_cause_other",
   "poor_vision_cause_aphakia_uncorrected"             = "poor_vision_cause_other",
   "poor_vision_cause_glaucoma"                        = "poor_vision_cause_other",
@@ -301,6 +305,10 @@ settings <- list(
   msm_period_cuts = NULL,
   # TRUE: one surgery intensity shared by all unmet-need states
   msm_share_surgery_unmet = FALSE,
+  # TRUE: combine the two most severe unmet-need states (<6/60-3/60 and <3/60)
+  # in the multi-state and mortality models. Use this if the run log or data_checks.csv says
+  # the main model did not converge or a severe state has too few deaths.
+  msm_merge_severe = FALSE,
   # Knots (years) for the linear-spline age sensitivity model
   msm_spline_knots = c(60, 70),
   # Hidden Markov sensitivity model: probability that the observed state is one
