@@ -27,15 +27,7 @@ log_msg("Cohort: ", cohort$cohort_name, " (", cohort$cohort_id, ")")
 
 # ---- 1. load and harmonise -----------------------------------------------------
 raw <- load_cohort_data()
-
-# Treat empty or blank text as missing, whatever loader the cohort used
-# (read.csv, haven::read_dta and Excel imports can all return "" or spaces)
-blank_to_na <- function(df) {
-  ch <- vapply(df, is.character, logical(1))
-  df[ch] <- lapply(df[ch], function(x) { x <- trimws(x); x[x == ""] <- NA; x })
-  df
-}
-raw$exams   <- blank_to_na(raw$exams)
+raw$exams   <- blank_to_na(raw$exams)     # blank text -> missing (see R/01_harmonise.R)
 raw$persons <- blank_to_na(raw$persons)
 
 h   <- harmonise(raw)
@@ -43,6 +35,9 @@ h   <- harmonise(raw)
 # ---- 2. states and analysis datasets --------------------------------------------
 ad <- build_analysis_data(h, cause_rule = "main")
 log_msg("Analysis sample: ", nrow(ad$persons), " persons; ", nrow(ad$intervals), " intervals")
+
+# Standard data quality checks (same limits for every cohort; R/07_qa.R)
+run_qa(h, ad, outdir, file.path("outputs", paste0(cohort$cohort_id, "_qa_local")), cohort$cohort_name)
 
 # ---- 3. descriptive tables -------------------------------------------------------
 write_tables(ad, outdir)

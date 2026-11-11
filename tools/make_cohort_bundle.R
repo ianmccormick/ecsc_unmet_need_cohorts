@@ -4,7 +4,7 @@
 # excludes pooling/, tools/, data/, outputs/ and the analysis plan.
 #   source("tools/make_cohort_bundle.R")  ->  ecsc_unmet_need_cohort_pack_<date>.zip
 # =============================================================================
-files <- c("README.md", "00_config.R", "run_all.R", "data_dictionary.csv",
+files <- c("README.md", "00_config.R", "run_all.R", "qa_checks.R", "data_dictionary.csv",
            list.files("R", full.names = TRUE), "simulate/simulate_cohort.R",
            "template/ecsc_unmet_need_aggregate_template.xlsx")
 missing <- files[!file.exists(files)]

@@ -111,15 +111,53 @@ first real cohort:
 - **Blank text cells are treated as missing,** whatever program wrote the file.
 - **Keep a note of every cleaning decision.** You'll need them for the methods.
 
+### Standard data checks
+
+Every cohort runs the same checks, with the same fixed limits, at the end of
+data cleaning. Re-run them after each fix:
+
+```r
+options(ecsc.config = "config_mycohort.R")
+source("qa_checks.R")
+```
+
+They also run automatically at the start of every analysis run.
+
+| Area | Checks (limit) |
+|----|----|
+| Identifiers | Duplicate person IDs; the same person and wave twice; exams with no person; persons with no baseline exam |
+| Age and sex | Age missing, or over 105 years; sex missing or not recognised |
+| Follow-up timing | Exam date missing; on or before baseline; under 0.5 or over 15 years after baseline; more than 2 years from its wave's usual date; a later wave dated before an earlier one |
+| Vital status | Examined after the date of death; death, last-alive or vital-status date negative or over 30 years; last-alive date before the last exam; deaths with no date at all; vital status unknown |
+| Visual acuity | Pinhole/best-corrected VA missing (warning if over 10% of exams); any VA outside logMAR −0.3 to 3.0; pinhole/best-corrected worse than presenting by more than 0.3 logMAR |
+| Lens status | Missing (warning if over 10% of exams) |
+| States | Operated earlier but not later; unmet need improving without surgery; operated before baseline |
+
+Results:
+
+- `outputs/<cohort_id>/qa_summary.csv`: every check, its severity and how many
+  people were flagged. **ERROR** means almost certainly wrong: fix it before the
+  analysis. **WARNING** means check it, as it may be genuine. **INFO** is for
+  the record.
+- `outputs/<cohort_id>/qa_plots.png`: age, follow-up timing, VA bands by wave
+  and missing data, to look over for anything unusual.
+- `outputs/<cohort_id>_qa_local/qa_flagged_ids.csv`: the participant IDs for
+  each flag, so you can find and fix the records. **Keep this file locally.** It
+  is not included in the results zip.
+
+The summary and plots are sent with your results, so LSHTM can see that the same
+checks were applied to every cohort.
+
 ### First-run checklist
 
-1. **Restart R** (Session → Restart R), then:
+1. **Run the standard data checks** (above) and fix every ERROR.
+2. **Restart R** (Session → Restart R), then:
    ```r
    options(ecsc.config = "config_mycohort.R")
    options(ecsc.quick = TRUE)       # quick run: skips the sensitivity analyses
    source("run_all.R")
    ```
-2. **Read the log.** What the common messages mean:
+3. **Read the log.** What the common messages mean:
 
    | Message | What to do |
    |----|----|
@@ -129,18 +167,18 @@ first real cohort:
    | "Sparse unmet-need states" or "fewer than 10 deaths after" | Set `msm_merge_severe = TRUE` in section 7 and re-run |
    | "only have one complete observation" | Harmless: people seen only once |
 
-3. **Check `table0_flow.csv`.** Are the numbers excluded at each step what you
+4. **Check `table0_flow.csv`.** Are the numbers excluded at each step what you
    expect?
-4. **Check `table2_transitions.csv`.** Look for impossible values (e.g. a very
+5. **Check `table2_transitions.csv`.** Look for impossible values (e.g. a very
    large `interval_years_max`) and very small groups.
-5. **Check `msm_check_observed_vs_expected.csv`.** Observed and expected numbers
+6. **Check `msm_check_observed_vs_expected.csv`.** Observed and expected numbers
    should be broadly similar.
-6. **Check `mortality_hazard_ratios.csv`.** A hazard ratio near 0 or in the
+7. **Check `mortality_hazard_ratios.csv`.** A hazard ratio near 0 or in the
    hundreds usually means a group is too small; consider merging the severe
    states.
-7. **Do the full run:** restart R, set `options(ecsc.quick = FALSE)` and the
+8. **Do the full run:** restart R, set `options(ecsc.quick = FALSE)` and the
    config option, then `source("run_all.R")`.
-8. **Review every output file,** then send the zip. If you ran a second config
+9. **Review every output file,** then send the zip. If you ran a second config
    for a definition check, send only the main one, unless LSHTM asks for both.
 
 ### Standard names
@@ -175,6 +213,7 @@ If your data are **wide** (one row per person, with baseline and follow-up colum
 | `fig2_annual_probabilities.png` | Annual probabilities of incidence and progression at ages 55–85: the eCSC inputs |
 | `fig3_mortality_hazard_ratios.png` | Mortality hazard ratios by baseline state: main analysis and the vital-status bounds |
 | `fig4_model_check_rates_by_age.png` | Model check: annual rates by age from the multi-state model and the binomial regression (re-examined survivors) |
+| `qa_summary.csv`, `qa_plots.png` | Standard data quality checks: flags by check, and distributions to look over |
 | `data_checks.csv`, `run_log.txt`, `session_info.txt` | Checks and run details |
 
 **Small cells.** Tables are not suppressed by default. If your data-sharing agreement requires it, set `disclosure_threshold` in `00_config.R` and tell LSHTM. Counts from 1 to (threshold − 1) are then blanked, plus the next smallest cell in a row where only one was blanked. Blanking loses information from the groups with few events, so please use it only if it is required.

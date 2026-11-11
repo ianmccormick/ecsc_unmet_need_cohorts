@@ -17,6 +17,14 @@ add_check <- function(check, result, n = NA, detail = "") {
     check = check, result = result, n = n, detail = detail, stringsAsFactors = FALSE)
 }
 
+# Treat empty or blank text as missing, whatever loader the cohort used
+# (read.csv, haven::read_dta and Excel imports can all return "" or spaces)
+blank_to_na <- function(df) {
+  ch <- vapply(df, is.character, logical(1))
+  df[ch] <- lapply(df[ch], function(x) { x <- trimws(x); x[x == ""] <- NA; x })
+  df
+}
+
 # ---- renaming ---------------------------------------------------------------
 apply_map <- function(d, map, table_name) {
   # a standard name set to NA in the map means "do not use", even if the data
