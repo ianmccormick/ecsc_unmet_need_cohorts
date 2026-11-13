@@ -131,7 +131,7 @@ They also run automatically at the start of every analysis run.
 | Vital status | Examined after the date of death; death, last-alive or vital-status date negative or over 30 years; last-alive date before the last exam; deaths with no date at all; vital status unknown |
 | Visual acuity | Pinhole/best-corrected VA missing (warning if over 10% of exams); any VA outside logMAR −0.3 to 3.0; pinhole/best-corrected worse than presenting by more than 0.3 logMAR |
 | Lens status | Missing (warning if over 10% of exams) |
-| States | Operated earlier but not later; unmet need improving without surgery; operated before baseline |
+| States | Operated earlier but not later; unmet need improving without surgery; excluded from analysis (operated before baseline, or not classifiable) |
 
 Results:
 

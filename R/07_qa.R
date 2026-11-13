@@ -118,7 +118,7 @@ run_qa <- function(h, ad = NULL, outdir, local_dir, cohort_name = "") {
     iv <- ad$intervals_observed
     flag("Unmet need improved without surgery (worst state carried forward)", "INFO",
          iv$participantId[iv$implausible %in% TRUE])
-    flag("Operated before baseline (excluded)", "INFO",
+    flag("Excluded from analysis (operated before baseline, or baseline state not classifiable)", "INFO",
          h$persons$participantId[!(h$persons$participantId %in% ad$persons$participantId)])
   }
 
