@@ -11,3 +11,8 @@ ecsc_unmet_need_cohort_pack_*.zip
 .DS_Store
 config_*.R
 Rplots.pdf
+
+# local only
+docs/internal/
+.Rhistory
+.Rproj.user/
