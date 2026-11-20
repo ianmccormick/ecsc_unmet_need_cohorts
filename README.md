@@ -54,7 +54,7 @@ These questions apply to every route. "Map" means a line in section 3 of `00_con
 | Is **vital status unknown** for some people? | Keep them, with `vital_status_known = FALSE`. They are bounds in a sensitivity analysis | – |
 | Do you have **dates of cataract surgery** since baseline? | Map `surgery_days_*` | Leave unmapped. Surgery is placed at the exam that first shows it |
 | Do you have **survey design variables** (cluster, stratum, weight)? | Map `clusterId`, `stratumId`, `weight` | Leave unmapped. Standard errors are clustered on the participant |
-| Does the run log or `data_checks.csv` say the **multi-state model did not converge** or a severe state has **too few deaths**? | Set `msm_merge_severe = TRUE` (config section 7) and re-run. This combines <6/60–3/60 and <3/60 | – |
+| Does the run log or `data_checks.csv` say the **multi-state model did not converge** or a severe state has **too few deaths**? | Set `msm_merge_severe = TRUE` (config section 7) and re-run. This combines \<6/60–3/60 and \<3/60 | – |
 | Are there **several follow-up waves**? | Nothing to do. Every consecutive pair of waves is used | – |
 | Does **follow-up length vary a lot** within a wave? | Check `interval_breaks_years` (config section 7) covers your range | – |
 | Does your data-sharing agreement **require small-cell suppression**? | Set `disclosure_threshold` and tell LSHTM. Suppression is off by default | – |
@@ -82,41 +82,24 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 ### Preparing your data
 
-Most of the work is preparing the data, not running the analysis. From our
-first real cohort:
+Most of the work is preparing the data, not running the analysis. From our first real cohort:
 
-- **Keep your data and cleaning outside this folder.** Use a separate folder
-  (or RStudio project) with the raw files, a cleaning script, and the cleaned
-  files it writes. Never edit the raw files.
-- **Make your own copy of the config.** Don't edit `00_config.R`, which is the
-  template. Copy it with `file.copy("00_config.R", "config_mycohort.R")`, edit
-  the copy, and run with `options(ecsc.config = "config_mycohort.R")`.
-- **Write the two tables in your cleaning script** if your data are wide: an
-  exams file (one row per person per exam) and a persons file (one row per
-  person). Then read them with option A, using full file paths.
-- **Check dates carefully.** A typo in a year (e.g. 3013 for 2013) produces an
-  impossible follow-up time and stops the models converging. The code now stops
-  with the participant IDs if any follow-up time is over 50 years.
-- **Code follow-up status explicitly:** examined, died, alive but not examined,
-  or vital status unknown. Decide how to code people who **moved** (known alive,
-  or unknown?) and write the decision down.
-- **Give the date vital status was checked** (`vital_status_days`) if you have
-  no dates of death, for example each cluster's follow-up visit.
-- **Turning lens grading into lens status is a judgement.** Write the threshold
-  you use in `lens_grading_description`. If you're unsure, run a second config
-  copy with a different `cohort_id` and the alternative definition, and compare.
-- **Only map variables recorded at every exam.** For example, if the cause of
-  vision loss was only recorded at baseline, leave it unmapped (`NA`), or the
-  two waves will be classified differently. Use it for separate checks instead.
+- **Keep your data and cleaning outside this folder.** Use a separate folder (or RStudio project) with the raw files, a cleaning script, and the cleaned files it writes. Never edit the raw files.
+- **Make your own copy of the config.** Don't edit `00_config.R`, which is the template. Copy it with `file.copy("00_config.R", "config_mycohort.R")`, edit the copy, and run with `options(ecsc.config = "config_mycohort.R")`.
+- **Write the two tables in your cleaning script** if your data are wide: an exams file (one row per person per exam) and a persons file (one row per person). Then read them with option A, using full file paths.
+- **Check dates carefully.** A typo in a year (e.g. 3013 for 2013) produces an impossible follow-up time and stops the models converging. The code now stops with the participant IDs if any follow-up time is over 50 years.
+- **Code follow-up status explicitly:** examined, died, alive but not examined, or vital status unknown. Decide how to code people who **moved** (known alive, or unknown?) and write the decision down.
+- **Give the date vital status was checked** (`vital_status_days`) if you have no dates of death, for example each cluster's follow-up visit.
+- **Turning lens grading into lens status is a judgement.** Write the threshold you use in `lens_grading_description`. If you're unsure, run a second config copy with a different `cohort_id` and the alternative definition, and compare.
+- **Only map variables recorded at every exam.** For example, if the cause of vision loss was only recorded at baseline, leave it unmapped (`NA`), or the two waves will be classified differently. Use it for separate checks instead.
 - **Blank text cells are treated as missing,** whatever program wrote the file.
 - **Keep a note of every cleaning decision.** You'll need them for the methods.
 
 ### Standard data checks
 
-Every cohort runs the same checks, with the same fixed limits, at the end of
-data cleaning. Re-run them after each fix:
+Every cohort runs the same checks, with the same fixed limits, at the end of data cleaning. Re-run them after each fix:
 
-```r
+``` r
 options(ecsc.config = "config_mycohort.R")
 source("qa_checks.R")
 ```
@@ -135,51 +118,45 @@ They also run automatically at the start of every analysis run.
 
 Results:
 
-- `outputs/<cohort_id>/qa_summary.csv`: every check, its severity and how many
-  people were flagged. **ERROR** means almost certainly wrong: fix it before the
-  analysis. **WARNING** means check it, as it may be genuine. **INFO** is for
-  the record.
-- `outputs/<cohort_id>/qa_plots.png`: age, follow-up timing, VA bands by wave
-  and missing data, to look over for anything unusual.
-- `outputs/<cohort_id>_qa_local/qa_flagged_ids.csv`: the participant IDs for
-  each flag, so you can find and fix the records. **Keep this file locally.** It
-  is not included in the results zip.
+- `outputs/<cohort_id>/qa_summary.csv`: every check, its severity and how many people were flagged. **ERROR** means almost certainly wrong: fix it before the analysis. **WARNING** means check it, as it may be genuine. **INFO** is for the record.
+- `outputs/<cohort_id>/qa_plots.png`: age, follow-up timing, VA bands by wave and missing data, to look over for anything unusual.
+- `outputs/<cohort_id>_qa_local/qa_flagged_ids.csv`: the participant IDs for each flag, so you can find and fix the records. **Keep this file locally.** It is not included in the results zip.
 
-The summary and plots are sent with your results, so LSHTM can see that the same
-checks were applied to every cohort.
+The summary and plots are sent with your results, so LSHTM can see that the same checks were applied to every cohort.
 
 ### First-run checklist
 
-1. **Run the standard data checks** (above) and fix every ERROR.
-2. **Restart R** (Session → Restart R), then:
-   ```r
-   options(ecsc.config = "config_mycohort.R")
-   options(ecsc.quick = TRUE)       # quick run: skips the sensitivity analyses
-   source("run_all.R")
-   ```
-3. **Read the log.** What the common messages mean:
+1.  **Run the standard data checks** (above) and fix every ERROR.
 
-   | Message | What to do |
-   |----|----|
-   | "values not listed in 00_config.R section 4" | Add those codes to the code lists in section 4 of your config |
-   | "Follow-up time over 50 years" or "is negative or over 50 years" | Fix those dates in your cleaning script |
-   | "msm did not converge or Hessian not positive definite" | Check for data errors first, especially dates. If the data are right, see the next row |
-   | "Sparse unmet-need states" or "fewer than 10 deaths after" | Set `msm_merge_severe = TRUE` in section 7 and re-run |
-   | "only have one complete observation" | Harmless: people seen only once |
+2.  **Restart R** (Session → Restart R), then:
 
-4. **Check `table0_flow.csv`.** Are the numbers excluded at each step what you
-   expect?
-5. **Check `table2_transitions.csv`.** Look for impossible values (e.g. a very
-   large `interval_years_max`) and very small groups.
-6. **Check `msm_check_observed_vs_expected.csv`.** Observed and expected numbers
-   should be broadly similar.
-7. **Check `mortality_hazard_ratios.csv`.** A hazard ratio near 0 or in the
-   hundreds usually means a group is too small; consider merging the severe
-   states.
-8. **Do the full run:** restart R, set `options(ecsc.quick = FALSE)` and the
-   config option, then `source("run_all.R")`.
-9. **Review every output file,** then send the zip. If you ran a second config
-   for a definition check, send only the main one, unless LSHTM asks for both.
+    ``` r
+    options(ecsc.config = "config_mycohort.R")
+    options(ecsc.quick = TRUE)       # quick run: skips the sensitivity analyses
+    source("run_all.R")
+    ```
+
+3.  **Read the log.** What the common messages mean:
+
+    | Message | What to do |
+    |----|----|
+    | "values not listed in 00_config.R section 4" | Add those codes to the code lists in section 4 of your config |
+    | "Follow-up time over 50 years" or "is negative or over 50 years" | Fix those dates in your cleaning script |
+    | "msm did not converge or Hessian not positive definite" | Check for data errors first, especially dates. If the data are right, see the next row |
+    | "Sparse unmet-need states" or "fewer than 10 deaths after" | Set `msm_merge_severe = TRUE` in section 7 and re-run |
+    | "only have one complete observation" | Harmless: people seen only once |
+
+4.  **Check `table0_flow.csv`.** Are the numbers excluded at each step what you expect?
+
+5.  **Check `table2_transitions.csv`.** Look for impossible values (e.g. a very large `interval_years_max`) and very small groups.
+
+6.  **Check `msm_check_observed_vs_expected.csv`.** Observed and expected numbers should be broadly similar.
+
+7.  **Check `mortality_hazard_ratios.csv`.** A hazard ratio near 0 or in the hundreds usually means a group is too small; consider merging the severe states.
+
+8.  **Do the full run:** restart R, set `options(ecsc.quick = FALSE)` and the config option, then `source("run_all.R")`.
+
+9.  **Review every output file,** then send the zip. If you ran a second config for a definition check, send only the main one, unless LSHTM asks for both.
 
 ### Standard names
 
