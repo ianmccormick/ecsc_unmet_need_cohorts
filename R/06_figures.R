@@ -139,7 +139,9 @@ fig_mortality <- function(outdir, est, file) {
 
 # ---- Figure 1: what happened to people by the next follow-up ------------------
 # Observed counts from Table 2 (first interval from baseline), as % of each
-# baseline state. Severe states are combined if msm_merge_severe was used.
+# baseline state. Each follow-up state is its own segment, as observed (so
+# people who improved show as such; the models carry the worst state forward).
+# Severe states are combined, at baseline and follow-up, if msm_merge_severe was used.
 fig_followup <- function(outdir, est, file) {
   f <- file.path(outdir, "table2_transitions.csv")
   if (!file.exists(f)) return(invisible(NULL))
@@ -153,10 +155,16 @@ fig_followup <- function(outdir, est, file) {
     sev <- t2$from_state %in% c("un_660_360", "un_lt360")
     if (any(sev)) t2 <- rbind(t2[!sev, ], cbind(from_state = "un_lt660", as.data.frame(t(colSums(t2[sev, num])))))
   }
-  cats <- list("No unmet need" = c("cataract_free", "mild"), "Unmet need" = c("un_618_660", "un_660_360", "un_lt360"),
-               "Operated" = "operated", "Died" = "died", "Alive, not examined" = "alive_not_reexamined",
-               "Vital status unknown" = "vital_unknown")
-  cols <- c("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300")
+  sev_cats <- if (merged) list("Unmet need <6/60" = c("un_660_360", "un_lt360"))
+              else list("Unmet need <6/60–3/60" = "un_660_360", "Unmet need <3/60" = "un_lt360")
+  cats <- c(list("Cataract-free" = "cataract_free", "Mild cataract" = "mild", "Unmet need <6/18–6/60" = "un_618_660"),
+            sev_cats,
+            list("Operated" = "operated", "Died" = "died", "Alive, not examined" = "alive_not_reexamined",
+                 "Vital status unknown" = "vital_unknown"))
+  # blues = no unmet need; oranges (light to dark) = unmet need by severity
+  sev_cols <- if (merged) "#a8380f" else c("#c94a1c", "#7a2608")
+  cols <- c("#a9cdf5", "#2a78d6", "#f2a27a", sev_cols, "#1baf7a", "#eda100", "#e87ba4", "#008300")
+  txt_cols <- ifelse(cols %in% c("#a9cdf5", "#f2a27a"), FIG_COL$ink, "white")
   M <- sapply(cats, function(cc) rowSums(t2[, cc, drop = FALSE]))
   if (is.null(dim(M))) M <- matrix(M, nrow = 1, dimnames = list(NULL, names(cats)))
   rownames(M) <- t2$from_state
@@ -178,7 +186,7 @@ fig_followup <- function(outdir, est, file) {
       w <- P[i, k]
       if (w <= 0) next
       graphics::rect(left, yy[i] - 0.32, left + w, yy[i] + 0.32, col = cols[k], border = FIG_COL$surface, lwd = 2)
-      if (w >= 7) graphics::text(left + w / 2, yy[i], paste0(round(w), "%"), col = "white", cex = 0.75)
+      if (w >= 6) graphics::text(left + w / 2, yy[i], paste0(round(w), "%"), col = txt_cols[k], cex = 0.7)
       left <- left + w
     }
     graphics::text(-2, yy[i], lab[[rownames(P)[i]]], adj = 1, col = FIG_COL$ink, cex = 0.85)
