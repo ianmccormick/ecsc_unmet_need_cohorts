@@ -175,7 +175,7 @@ fig_followup <- function(outdir, est, file) {
            un_660_360 = "Unmet need <6/60–3/60", un_lt360 = "Unmet need <3/60", un_lt660 = "Unmet need <6/60")
   grDevices::png(file, width = 2000, height = 520 + 210 * nrow(P), res = 220, bg = FIG_COL$surface)
   on.exit(grDevices::dev.off())
-  op <- graphics::par(mar = c(6.5, 12, 3.5, 5), col.axis = FIG_COL$ink2, fg = FIG_COL$ink2, las = 1, xpd = NA)
+  op <- graphics::par(mar = c(8, 12, 3.5, 5), col.axis = FIG_COL$ink2, fg = FIG_COL$ink2, las = 1, xpd = NA)
   on.exit(graphics::par(op), add = TRUE)
   yy <- rev(seq_len(nrow(P)))
   graphics::plot(NA, xlim = c(0, 100), ylim = c(0.4, nrow(P) + 0.6), axes = FALSE, xlab = "", ylab = "")
@@ -194,9 +194,12 @@ fig_followup <- function(outdir, est, file) {
   }
   graphics::title(main = paste0("What happened by the next follow-up, by baseline state: ", est$cohort$cohort_name),
                   col.main = FIG_COL$ink, font.main = 1, cex.main = 0.95, adj = 0, line = 1.5)
-  graphics::legend(x = 50, y = graphics::grconvertY(0.02, "ndc", "user"), xjust = 0.5, yjust = 0,
+  graphics::legend(x = 50, y = graphics::grconvertY(0.06, "ndc", "user"), xjust = 0.5, yjust = 0,
                    legend = names(cats), fill = cols, border = NA, bty = "n",
                    ncol = 3, text.col = FIG_COL$ink2, cex = 0.8)
+  graphics::text(graphics::grconvertX(0.02, "ndc", "user"), graphics::grconvertY(0.015, "ndc", "user"), adj = c(0, 0),
+                 "Follow-up states as observed. Observed regression (e.g. unmet need to mild) is not allowed in the models.",
+                 col = FIG_COL$ink2, cex = 0.7)
   invisible(file)
 }
 
