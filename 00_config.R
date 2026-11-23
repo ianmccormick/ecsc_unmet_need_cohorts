@@ -13,11 +13,10 @@
 # you can inspect every file before sending.
 #
 # STANDARD NAMES
-# The scripts use RAAB7 variable names and codes wherever RAAB7 has an
-# equivalent (e.g. participantId, right_distance_acuity_pinhole,
-# lens_status_right = "lens_status_opacity"). Where RAAB7 has no equivalent
-# (follow-up timing, death, best-corrected VA) new names in the same style are
-# used. See data_dictionary.csv for every standard name, its meaning, whether
+# The scripts use a fixed set of standard variable names and codes (e.g.
+# participantId, right_distance_acuity_pinhole,
+# lens_status_right = "lens_status_opacity").
+# See data_dictionary.csv for every standard name, its meaning, whether
 # it is required, and the allowed values.
 # =============================================================================
 
@@ -131,7 +130,7 @@ exam_map <- c(
   other_pathology_right   = "other_pathology_right",     # TRUE if any non-cataract cause of VI
   other_pathology_left    = "other_pathology_left",      #   recorded (used when cause is missing)
 
-  surgery_type_right      = "surgery_type_right",        # to exclude couching, as in RAAB
+  surgery_type_right      = "surgery_type_right",        # to exclude couching
   surgery_type_left       = "surgery_type_left",
   surgery_cataract_right  = "surgery_cataract_right",    # TRUE if eye has had cataract surgery
   surgery_cataract_left   = "surgery_cataract_left",     #   by this exam (any source)
@@ -162,7 +161,7 @@ person_map <- c(
 # 4. MAP YOUR CODES TO THE STANDARD CODES
 # -----------------------------------------------------------------------------
 # Left side = YOUR value (as it appears in your data, as text).
-# Right side = standard RAAB7 code. Values not listed are treated as missing
+# Right side = standard code. Values not listed are treated as missing
 # and reported in the data-check output, so you can see what was missed.
 
 gender_codes <- c(
@@ -177,7 +176,7 @@ exam_status_codes <- c(
   "exam_status_incapable"   = "exam_status_incapable"
 )
 
-# RAAB7 lens status codes. If you grade lenses (e.g. LOCS III) rather than
+# Standard lens status codes. If you grade lenses (e.g. LOCS III) rather than
 # record a lens status, leave this as is and use derive_lens_status() in
 # section 6 instead.
 lens_status_codes <- c(
@@ -195,7 +194,7 @@ lens_status_codes <- c(
 #   poor_vision_cause_cataract_untreated
 #   poor_vision_cause_cataract_surgical_complications
 #   anything else (map all other causes to "poor_vision_cause_other")
-# You may keep the detailed RAAB7 codes; they are all recognised.
+# The detailed cause codes listed below are also recognised.
 poor_vision_cause_codes <- c(
   "poor_vision_cause_cataract_untreated"              = "poor_vision_cause_cataract_untreated",
   "poor_vision_cause_cataract_surgical_complications" = "poor_vision_cause_cataract_surgical_complications",
@@ -233,15 +232,15 @@ false_values <- c("false", "f", "0", "no", "n")
 # 5. VISUAL ACUITY FORMAT AND DATES
 # -----------------------------------------------------------------------------
 # How VA is stored in your data. One of:
-#   "logmar"     numeric logMAR (0 = 6/6, 0.3 = 6/12, 1.0 = 6/60)
+#   "logmar"     numeric logMAR, exact or banded (0 = 6/6, 0.3 = 6/12,
+#                0.47 = 6/18, 1.0 = 6/60, 1.3 = 3/60)
 #   "decimal"    decimal acuity (1.0 = 6/6, 0.5 = 6/12, 0.1 = 6/60)
 #   "snellen"    text fractions such as "6/18" or "20/60"
-#   "raab"       RAAB banded logMAR (0.3, 0.47, 1, 1.3, 1.8, 3, 4)
 # Set separately for each measure if they differ.
 va_format <- c(
-  presenting    = "raab",
-  pinhole       = "raab",
-  bestcorrected = "raab"
+  presenting    = "logmar",
+  pinhole       = "logmar",
+  bestcorrected = "logmar"
 )
 
 # Text codes for vision below the chart (as they appear in your data) and the

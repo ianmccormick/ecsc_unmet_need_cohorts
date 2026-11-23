@@ -83,7 +83,6 @@ va_to_logmar <- function(x, format, var) {
   rest <- !special & !is.na(xs) & nzchar(xs)
   out[rest] <- switch(format,
     logmar  = suppressWarnings(as.numeric(xs[rest])),
-    raab    = suppressWarnings(as.numeric(xs[rest])),
     decimal = -log10(suppressWarnings(as.numeric(xs[rest]))),
     snellen = {
       parts <- strsplit(xs[rest], "/", fixed = TRUE)
@@ -92,14 +91,14 @@ va_to_logmar <- function(x, format, var) {
         n <- suppressWarnings(as.numeric(p)); log10(n[2] / n[1])
       }, numeric(1))
     },
-    stop("va_format must be one of logmar, decimal, snellen, raab", call. = FALSE))
+    stop("va_format must be one of logmar, decimal, snellen", call. = FALSE))
   bad <- unique(xs[rest & is.na(out)])
   if (length(bad)) add_check(paste0("Unreadable VA values: ", var), "WARNING",
                              sum(xs %in% bad), paste(head(bad, 20), collapse = "; "))
   out
 }
 
-# Band logMAR into the RAAB7 categories used by the eCSC definitions.
+# Band logMAR into the VA categories used by the eCSC definitions.
 # Band edges follow the plan's thresholds:  >=6/12 | <6/12-6/18 | <6/18-6/60 |
 # <6/60-3/60 | <3/60. A small tolerance absorbs rounding (6/18 = 0.477).
 band_va <- function(lm) {
@@ -180,7 +179,7 @@ harmonise <- function(raw) {
       v <- paste0(eye, "_distance_acuity_", m)
       ex[[paste0(v, "_logmar")]] <- if (v %in% names(ex)) va_to_logmar(ex[[v]], va_format[[m]], v) else NA_real_
     }
-    # better of pinhole and best-corrected (lower logMAR), then RAAB band
+    # better of pinhole and best-corrected (lower logMAR), then band
     pin <- ex[[paste0(eye, "_distance_acuity_pinhole_logmar")]]
     bcv <- ex[[paste0(eye, "_distance_acuity_bestcorrected_logmar")]]
     best <- suppressWarnings(pmin(pin, bcv, na.rm = TRUE))

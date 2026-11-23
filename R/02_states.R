@@ -1,7 +1,7 @@
 # =============================================================================
 # 02_states.R — classify each examination into the eCSC model states
 #
-# Eye-level definitions follow RAAB7_report_setup.R (raab7-analysis repo):
+# Eye-level and person-level definitions align with the RAAB eCSC definitions:
 #   operated eye  : aphakia (not couching) or pseudophakia, or no view of lens
 #                   with cataract surgical complications as cause
 #                   (+ surgery_cataract_* == TRUE where the cohort records it)
@@ -25,7 +25,7 @@
 # state_observed, used only for Table 2 and the implausible-transition check.
 #
 # VA is the better of pinhole and best-corrected VA in each eye, banded to
-# the RAAB7 logMAR categories (0.3, 0.47, 1.0, 1.3, 1.8).
+# the logMAR categories (0.3, 0.47, 1.0, 1.3, 1.8).
 # =============================================================================
 
 STATES6 <- c("cataract_free", "mild", "un_618_660", "un_660_360", "un_lt360", "operated")
@@ -72,7 +72,7 @@ classify_exams <- function(ex, cause_rule = "main") {
   op_l <- eye_operated(ex$lens_status_left,  ex$surgery_type_left,  ex$poor_vision_cause_left,  ex$surgery_cataract_left)
 
   # If one eye has no VA (e.g. not measurable / missing), use the other eye alone.
-  # Comparisons use the RAAB band values; NA eye treated as "worse than any threshold".
+  # Comparisons use the banded values; NA eye treated as "worse than any threshold".
   vr <- ifelse(is.na(va_r), Inf, va_r); vl <- ifelse(is.na(va_l), Inf, va_l)
   no_va <- is.na(va_r) & is.na(va_l)
 

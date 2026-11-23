@@ -160,7 +160,7 @@ The summary and plots are sent with your results, so LSHTM can see that the same
 
 ### Standard names
 
-The code uses **RAAB7 variable names and codes** wherever RAAB7 has an equivalent, so a RAAB7-format dataset needs almost no mapping. Where RAAB7 has no equivalent (follow-up timing, death, best-corrected VA), the code uses new names in the same style. `data_dictionary.csv` lists them all.
+The code uses a fixed set of standard variable names and codes. `data_dictionary.csv` lists them all, with their meaning and allowed values.
 
 | Table | One row per | Key contents |
 |----|----|----|
@@ -209,7 +209,7 @@ Enter 0 for zero counts; don't leave count cells blank. The state definitions ar
 
 ## How states are defined (all routes)
 
-For each eye, use the **better of pinhole and best-corrected VA**, banded at 6/12, 6/18, 6/60 and 3/60. These eye-level rules match the RAAB7 reporting scripts.
+For each eye, use the **better of pinhole and best-corrected VA**, banded at 6/12, 6/18, 6/60 and 3/60.
 
 - **Operated eye:** aphakia (not couching) or pseudophakia, or no view of the lens with cataract surgical complications as the cause.
 - **Operable eye at threshold T:** a lens opacity, with cataract the cause of VI, and VA worse than T.
