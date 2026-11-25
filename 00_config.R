@@ -37,67 +37,153 @@ cohort <- list(
 # -----------------------------------------------------------------------------
 # 2. LOAD YOUR DATA
 # -----------------------------------------------------------------------------
-# Provide TWO data frames, using any code you like (read.csv, haven::read_dta,
-# readxl::read_excel, a database query ...).
+# The loader looks in `data_dir` and decides how to read your data:
 #
-#  exams_raw   : ONE ROW PER PARTICIPANT PER EXAMINATION, including baseline.
-#                Include a row for every baseline participant. Rows for
-#                follow-up waves at which the person was not examined may be
-#                included (with exam_status not "examined") or left out.
+#   OPTION A  two files  -> one row per exam (exams) + one row per person
+#   OPTION B  one file   -> WIDE: one row per person, with baseline and
+#                           follow-up columns side by side (e.g. va_re_bl,
+#                           va_re_fu1). It is reshaped to one row per exam.
+#                           (If the single file is already LONG, i.e. the
+#                           person id repeats, it is split into exams and
+#                           persons instead.)
 #
-#  persons_raw : ONE ROW PER PARTICIPANT in the baseline sample: survey design
-#                variables, vital status and death.
-#
-# Use OPTION A or OPTION B below and delete (or leave commented) the other.
+# Normally you only need to edit the settings below. File names can be left
+# as NULL to detect them automatically from the files in `data_dir`.
 
-load_cohort_data <- function() {
-  # --- EDIT BELOW -----------------------------------------------------------
+# --- EDIT START -------------------------------------------------------------
+data_dir <- "data/your_data/"  # relative to the project root, or absolute path
 
-  # OPTION A: your data are already in two tables (one row per exam, and one
-  # row per person). This is what the simulated example data use.
-  exams_raw   <- read.csv("data/simulated_exams.csv",   stringsAsFactors = FALSE)
-  persons_raw <- read.csv("data/simulated_persons.csv", stringsAsFactors = FALSE)
+# OPTION A: name both files
+exams_file   <- NULL      # e.g. "simulated_exams.csv"
+persons_file <- NULL      # e.g. "simulated_persons.csv"
 
-  # OPTION B: your data are WIDE (one row per person, with baseline and
-  # follow-up columns side by side). Build one data frame per examination,
-  # using the STANDARD names on the left (as below) so that section 3 needs no
-  # changes for these columns. Replace the example names after "wide$" with
-  # your own column names, and add any other exam variables you have
-  # (presenting VA, best-corrected VA, cause, surgery ...) to every block.
-  #
-  # wide <- read.csv("data/my_cohort.csv", stringsAsFactors = FALSE)
-  #
-  # baseline <- data.frame(
-  #   participantId = wide$id,
-  #   exam_wave     = 0,
-  #   exam_days     = 0,
-  #   right_distance_acuity_pinhole = wide$pinva_re_bl,
-  #   left_distance_acuity_pinhole  = wide$pinva_le_bl,
-  #   lens_status_right = wide$lens_re_bl,
-  #   lens_status_left  = wide$lens_le_bl,
-  #   stringsAsFactors = FALSE)
-  #
-  # followup1 <- data.frame(
-  #   participantId = wide$id,
-  #   exam_wave     = 1,
-  #   exam_days     = wide$days_to_fu1,      # days from baseline to this exam
-  #   right_distance_acuity_pinhole = wide$pinva_re_fu1,
-  #   left_distance_acuity_pinhole  = wide$pinva_le_fu1,
-  #   lens_status_right = wide$lens_re_fu1,
-  #   lens_status_left  = wide$lens_le_fu1,
-  #   stringsAsFactors = FALSE)
-  #
-  # # copy the followup1 block for each further follow-up (exam_wave = 2, ...)
-  #
-  # exams_raw   <- rbind(baseline, followup1)   # one row per person per exam
-  # persons_raw <- wide                         # one row per person
-  #
-  # In section 3, set exam_map entries for variables you do not have to NA.
+# OPTION B: name the wide file - i.e the file containing one row per person with columns for each exam.
+wide_file <- NULL         # e.g. "my_cohort.csv"
 
-  # --- EDIT ABOVE -----------------------------------------------------------
-  list(exams = exams_raw, persons = persons_raw)
+# Column-name ending that marks each examination in the wide file. Names are
+# the exam_wave numbers (0 = baseline). Add one entry per follow-up.
+# Example: va_re_bl, va_re_fu1, va_re_fu2
+wave_suffixes <- c("0" = "_bl", "1" = "_fu1", "2" = "_fu2")
+
+# --- EDIT END -------------------------------------------------------------
+
+# ---- loader: no edits needed below ------------------------------------------
+read_any <- function(f) {
+  d <- rio::import(f, stringsAsFactors = FALSE)
+  # drop Stata/SPSS value labels so tables from different waves combine cleanly
+  d[] <- lapply(d, function(x) if (inherits(x, "haven_labelled")) as.vector(unclass(x)) else x)
+  as.data.frame(d, stringsAsFactors = FALSE)
 }
 
+list_data_files <- function(dir) {
+  ext <- "\\.(csv|tsv|txt|xlsx|xls|dta|sav|rds|parquet)$"
+  f <- list.files(dir, pattern = ext, ignore.case = TRUE, full.names = TRUE)
+  f[!grepl("^~\\$|^\\.", basename(f))]            # skip Excel lock / hidden files
+}
+
+id_column <- function() {
+  if (exists("person_map") && !is.na(person_map[["participantId"]]))
+    return(person_map[["participantId"]])
+  "participantId"
+}
+
+# Option A with auto-detection: decide which of two files holds the exams
+assign_two_files <- function(files) {
+  d <- lapply(files, read_any)
+  id <- id_column()
+  has_id <- vapply(d, function(x) id %in% names(x), logical(1))
+  if (!all(has_id))
+    stop("The id column '", id, "' is not in: ",
+         paste(basename(files[!has_id]), collapse = ", "),
+         "\nSet person_map['participantId'] in section 3, or name the files in ",
+         "exams_file / persons_file.", call. = FALSE)
+  repeats <- vapply(d, function(x) anyDuplicated(x[[id]]) > 0, logical(1))
+  if (sum(repeats) == 1) {
+    i <- which(repeats)                                   # ids repeat = exams
+  } else if (sum(grepl("exam", basename(files), ignore.case = TRUE)) == 1) {
+    i <- grep("exam", basename(files), ignore.case = TRUE)
+  } else {
+    stop("Cannot tell which file holds the exams. Set exams_file and ",
+         "persons_file in section 2.", call. = FALSE)
+  }
+  log_msg("Option A: exams = ", basename(files[i]), ", persons = ", basename(files[-i]))
+  list(exams = d[[i]], persons = d[[-i]])
+}
+
+# Option B: reshape one-row-per-person data to one row per exam
+wide_to_long <- function(wide, suffixes) {
+  id <- id_column()
+  if (!id %in% names(wide))
+    stop("The id column '", id, "' is not in the wide file. Set ",
+         "person_map['participantId'] in section 3.", call. = FALSE)
+
+  pat <- paste0(gsub("([.|()^$*+?\\[\\]\\\\])", "\\\\\\1", suffixes), "$")
+  cols_by_wave <- lapply(pat, function(p) grep(p, names(wide), value = TRUE))
+  stems <- unique(unlist(Map(function(cols, p) sub(p, "", cols), cols_by_wave, pat)))
+  if (!length(cols_by_wave[[1]]))
+    stop("No columns end in the baseline suffix '", suffixes[1],
+         "'. Check wave_suffixes in section 2.", call. = FALSE)
+  empty <- names(suffixes)[lengths(cols_by_wave) == 0]
+  if (length(empty)) log_msg("WARNING: no columns found for wave(s) ", paste(empty, collapse = ", "))
+
+  # stems that only record time (days, dates): ignored when deciding whether
+  # a follow-up exam actually took place
+  time_stems <- if (exists("exam_map")) unname(exam_map[intersect(c("exam_days", "date"), names(exam_map))]) else character(0)
+  clinical <- setdiff(stems, time_stems)
+
+  waves <- Map(function(wave, p) {
+    out <- data.frame(wide[[id]], exam_wave = as.integer(wave), stringsAsFactors = FALSE)
+    names(out)[1] <- id
+    for (s in stems) {
+      col <- paste0(s, suffixes[[wave]])
+      out[[s]] <- if (col %in% names(wide)) wide[[col]] else NA   # not measured at this wave
+    }
+    if (wave != names(suffixes)[1] && length(clinical)) {
+      seen <- rowSums(!is.na(out[clinical]) & out[clinical] != "") > 0
+      out <- out[seen, , drop = FALSE]                  # drop people not examined
+    }
+    out
+  }, names(suffixes), pat)
+
+  exams <- do.call(rbind, unname(waves))
+  rownames(exams) <- NULL
+  wave_cols <- unlist(cols_by_wave)
+  persons <- wide[, setdiff(names(wide), wave_cols), drop = FALSE]
+  log_msg("Option B: reshaped ", nrow(wide), " people into ", nrow(exams), " exams (",
+          paste(table(exams$exam_wave), collapse = " / "), " per wave); exam variables: ",
+          paste(stems, collapse = ", "))
+  list(exams = exams, persons = persons)
+}
+
+load_cohort_data <- function() {
+  path <- function(f) if (file.exists(f)) f else file.path(data_dir, f)
+
+  if (!is.null(exams_file) && !is.null(persons_file)) {             # Option A, named
+    log_msg("Option A: reading ", exams_file, " and ", persons_file)
+    return(list(exams = read_any(path(exams_file)), persons = read_any(path(persons_file))))
+  }
+
+  if (!is.null(wide_file)) {
+    files <- path(wide_file)
+  } else {
+    files <- list_data_files(data_dir)
+    if (length(files) == 2) return(assign_two_files(files))        # Option A, detected
+    if (length(files) != 1)
+      stop("Found ", length(files), " data files in '", data_dir, "': ",
+           paste(basename(files), collapse = ", "),
+           "\nKeep one file (Option B) or two files (Option A) there, or name ",
+           "them in section 2.", call. = FALSE)
+  }
+
+  d  <- read_any(files)
+  id <- id_column()
+  if (id %in% names(d) && anyDuplicated(d[[id]])) {                 # single LONG file
+    log_msg("One file with repeated ids: treating ", basename(files), " as one row per exam")
+    return(list(exams = d, persons = d[!duplicated(d[[id]]), , drop = FALSE]))
+  }
+  log_msg("Option B: reading ", basename(files), " as one row per person")
+  wide_to_long(d, wave_suffixes)                                     # Option B
+}
 
 # -----------------------------------------------------------------------------
 # 3. MAP YOUR COLUMN NAMES TO THE STANDARD NAMES

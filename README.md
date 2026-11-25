@@ -31,7 +31,7 @@ The same tree in plain text:
 What each route gives the analysis:
 
 |   | Route 1: individual data | Route 2: run the code | Route 3: template |
-|----|----|----|----|
+|------------------|------------------|------------------|------------------|
 | Data leaving your institution | De-identified records | Tables and model estimates only | Tables only |
 | Multi-state model (msm), continuous age and exact follow-up | ✓ | ✓ | – |
 | Binomial regression, pooled | ✓ | ✓ | ✓ (one-stage, grouped age) |
@@ -44,7 +44,7 @@ What each route gives the analysis:
 These questions apply to every route. "Map" means a line in section 3 of `00_config.R` (Route 2), a column in your data (Route 1), or how you tabulate (Route 3).
 
 | Question | If yes | If no |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | Do you have **lens status or lens grading** for each eye? | Map `lens_status_*`, or derive it from LOCS III grades (config section 6) | Your cohort can't be used. Lens opacity is needed to identify cataract |
 | Do you have **pinhole and/or best-corrected VA** for each eye? | Map whichever you have. If you have both, the better of the two is used in each eye | Your cohort can't be used. Presenting VA alone can't separate cataract from refractive error |
 | Is the **principal cause of VI** recorded per eye? | Map `poor_vision_cause_*` | Map `other_pathology_*` if you record AMD, glaucoma, DR etc. VI counts as due to cataract if there is a lens opacity and no other pathology |
@@ -67,26 +67,45 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 **You need** R ≥ 4.1 with the packages `msm`, `survival` and `survey` (`install.packages(c("msm", "survey"))`). A full run takes a few minutes for a cohort of about 4,000 people.
 
-1.  **Try it on fake data first** (optional). Run `source("simulate/simulate_cohort.R")` and then `source("run_all.R")`. The default config reads the simulated files.
-2.  **Edit `00_config.R`.** This is the only file you change. Its sections are:
-    1.  cohort details
-    2.  how to load your data
-    3.  **column mapping**: your column names → standard names
-    4.  **code mapping**: your values → standard codes
-    5.  VA format and date format
-    6.  optional derivations, e.g. lens status from LOCS III grades
-    7.  settings: interval-length categories, and suppression if your agreement requires it
-3.  **Do a quick run** to check your mapping: `options(ecsc.quick = TRUE); source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in `00_config.R`.
-4.  **Do the full run:** restart R, then `source("run_all.R")`.
-5.  **Review** every file in `outputs/<cohort_id>/` (the folder is emptied at the start of each run), then send `outputs/<cohort_id>_results_<date>.zip` to LSHTM.
+**Open the project** The pack is an RStudio project. Open it by double-clicking the .Rproj file in the top folder (or in RStudio: File → Open Project…). Keep the folder as it is: don't move scripts out of it or open them on their own. Opening the project sets the working directory to the top folder, so all the paths in the code (data/your_data/, outputs/) work without changes.
+
+### Steps
+
+1.  **Try it on fake data first** (optional). Run `source("simulate/simulate_cohort.R")` and then `source("run_all.R")`. The default config reads the simulated files in `data/simulation_example/`.
+
+2.  **Clean and check your data** in a separate cleaning script, before anything goes into `data/your_data/`. Check that you have the columns the code needs, that your codes fit the definitions, and how VA is coded.
+
+3.  **Put your cleaned data in `data/your_data/`.** Add **either two files** (exams and persons, option A) **or one wide file** (option B), and no other data files: the code counts the files in the folder to decide how to read them. Accepted formats: `.csv`, `.xlsx`, `.dta`, `.sav`, `.rds`.
+
+4.  **Make your own copy of the config and edit it.** Copy it with `file.copy("00_config.R", "config_mycohort.R")`. In section 2, set `data_dir <- "data/your_data"` (and `wave_suffixes` if you use one wide file). The sections are:
+
+    - cohort details
+
+    - how to load your data
+
+    - **column mapping**: your column names → standard names
+
+    - **code mapping**: your values → standard codes
+
+    - VA format and date format
+
+    - optional derivations, e.g. lens status from LOCS III grades
+
+    - settings: interval-length categories, and suppression if your agreement requires it
+
+5.  **Do a quick run** to check your mapping: `options(ecsc.config = "config_mycohort.R", ecsc.quick = TRUE); source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in your config (or in your cleaning script) and re-run.
+
+6.  **Do the full run:** restart R, then `options(ecsc.config = "config_mycohort.R"); source("run_all.R")`.
+
+7.  **Review** every file in `outputs/<cohort_id>/` (the folder is emptied at the start of each run), then send `outputs/<cohort_id>_results_<date>.zip` to LSHTM.
 
 ### Preparing your data
 
 Most of the work is preparing the data, not running the analysis. From our first real cohort:
 
-- **Keep your data and cleaning outside this folder.** Use a separate folder (or RStudio project) with the raw files, a cleaning script, and the cleaned files it writes. Never edit the raw files.
+- **Clean the raw data outside this project.** Use a separate folder (or RStudio project) with the raw files and a cleaning script. Never edit the raw files. The cleaning script should write the cleaned file(s) into `data/your_data/` of this project: these are the only data the code reads.
 - **Make your own copy of the config.** Don't edit `00_config.R`, which is the template. Copy it with `file.copy("00_config.R", "config_mycohort.R")`, edit the copy, and run with `options(ecsc.config = "config_mycohort.R")`.
-- **Write the two tables in your cleaning script** if your data are wide: an exams file (one row per person per exam) and a persons file (one row per person). Then read them with option A, using full file paths.
+- **Two files, or one wide file.** If you can, write two tables in your cleaning script: an exams file (one row per person per exam) and a persons file (one row per person). This is option A. If your data are wide (one row per person, with baseline and follow-up columns side by side), you can instead put the one wide file in `data/your_data/` (option B). Option B needs every exam column to end in the same suffix for the same wave (e.g. `va_re_bl`, `va_re_fu1`, `va_re_fu2`); set these in `wave_suffixes`.
 - **Check dates carefully.** A typo in a year (e.g. 3013 for 2013) produces an impossible follow-up time and stops the models converging. The code now stops with the participant IDs if any follow-up time is over 50 years.
 - **Code follow-up status explicitly:** examined, died, alive but not examined, or vital status unknown. Decide how to code people who **moved** (known alive, or unknown?) and write the decision down.
 - **Give the date vital status was checked** (`vital_status_days`) if you have no dates of death, for example each cluster's follow-up visit.
@@ -94,6 +113,25 @@ Most of the work is preparing the data, not running the analysis. From our first
 - **Only map variables recorded at every exam.** For example, if the cause of vision loss was only recorded at baseline, leave it unmapped (`NA`), or the two waves will be classified differently. Use it for separate checks instead.
 - **Blank text cells are treated as missing,** whatever program wrote the file.
 - **Keep a note of every cleaning decision.** You'll need them for the methods.
+
+### Before your data go in `your_data`: checklist
+
+**Columns.** Check against `data_dictionary.csv` that you have, or can derive:
+
+- per person: `participantId`, `age` (at baseline), `gender`, `vital_status_known`, `died`; and if you have them, `death_days` (or `death_date` with `baseline_date`), `vital_status_days`, `clusterId`, `stratumId`, `weight`
+
+- per exam: `participantId`, `exam_wave` (0 = baseline), `exam_days` or `date`, and for each eye: pinhole and/or best-corrected VA, `lens_status_*`; and if you have them, `poor_vision_cause_*`, `other_pathology_*`, `surgery_type_*`, `surgery_cataract_*`, `surgery_days_*`, presenting VA
+
+**Visual acuity: check how 6/18 is coded.** The code bands VA at these cut-offs:
+
+| Snellen (metres) | Snellen (feet) | Decimal | logMAR used here |
+|------------------|----------------|---------|------------------|
+| 6/12             | 20/40          | 0.5     | 0.30             |
+| 6/18             | 20/60          | 0.33    | **0.477**        |
+| 6/60             | 20/200         | 0.1     | 1.00             |
+| 3/60             | 20/400         | 0.05    | 1.30             |
+
+Many datasets round 6/18 to **logMAR 0.5**. The code allows only a small rounding tolerance (up to about 0.49), so **a value of 0.5 is classed as worse than 6/18**. An eye seeing 6/18 is then counted as unmet need at 6/18 instead of mild cataract, which overestimates unmet need and incidence at 6/18. The same happens with decimal VA if 6/18 is written as 0.3 rather than 0.33.
 
 ### Standard data checks
 
@@ -107,7 +145,7 @@ source("qa_checks.R")
 They also run automatically at the start of every analysis run.
 
 | Area | Checks (limit) |
-|----|----|
+|------------------------------------|------------------------------------|
 | Identifiers | Duplicate person IDs; the same person and wave twice; exams with no person; persons with no baseline exam |
 | Age and sex | Age missing, or over 105 years; sex missing or not recognised |
 | Follow-up timing | Exam date missing; on or before baseline; under 0.5 or over 15 years after baseline; more than 2 years from its wave's usual date; a later wave dated before an earlier one |
@@ -139,7 +177,7 @@ The summary and plots are sent with your results, so LSHTM can see that the same
 3.  **Read the log.** What the common messages mean:
 
     | Message | What to do |
-    |----|----|
+    |------------------------------------|------------------------------------|
     | "values not listed in 00_config.R section 4" | Add those codes to the code lists in section 4 of your config |
     | "Follow-up time over 50 years" or "is negative or over 50 years" | Fix those dates in your cleaning script |
     | "msm did not converge or Hessian not positive definite" | Check for data errors first, especially dates. If the data are right, see the next row |
@@ -163,7 +201,7 @@ The summary and plots are sent with your results, so LSHTM can see that the same
 The code uses a fixed set of standard variable names and codes. `data_dictionary.csv` lists them all, with their meaning and allowed values.
 
 | Table | One row per | Key contents |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | `exams` | participant × examination (including baseline) | wave, days from baseline, VA per eye, lens status, cause, surgery |
 | `persons` | participant in the baseline sample | age at baseline, sex, cluster/stratum/weight, vital status, death date |
 
@@ -172,7 +210,7 @@ If your data are **wide** (one row per person, with baseline and follow-up colum
 ### Outputs
 
 | File | Contents |
-|----|----|
+|------------------------------------|------------------------------------|
 | `table0_flow.csv` | Sample flow and exclusions |
 | `table1_cohort.csv` | Plan Table 1 |
 | `table2_transitions.csv` | Plan Table 2 (states as observed), for each consecutive pair of waves |
@@ -216,12 +254,12 @@ For each eye, use the **better of pinhole and best-corrected VA**, banded at 6/1
 - **Unmet need at T (eCSC "z case"):** VA worse than T in both eyes, neither eye operated, and at least one eye operable at T.
 
 | State | Definition |
-|----|----|
+|------------------------------------|------------------------------------|
 | No unmet need: cataract-free | Not unmet need at 6/12. This includes VI from other causes |
 | No unmet need: mild | Unmet need at 6/12 but not at 6/18 |
-| Unmet need [\<6/18–6/60] | Unmet need at 6/18 but not at 6/60 |
-| Unmet need [\<6/60–3/60] | Unmet need at 6/60 but not at 3/60 |
-| Unmet need [\<3/60] | Unmet need at 3/60 |
+| Unmet need \[\<6/18–6/60\] | Unmet need at 6/18 but not at 6/60 |
+| Unmet need \[\<6/60–3/60\] | Unmet need at 6/60 but not at 3/60 |
+| Unmet need \[\<3/60\] | Unmet need at 3/60 |
 | Operated | Either eye operated (the first eye is enough) |
 | Died |  |
 
