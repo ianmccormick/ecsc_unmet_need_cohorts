@@ -7,7 +7,7 @@
 # =============================================================================
 # Settings can be changed with options(ecsc.sim = list(...)) before sourcing
 sim <- modifyList(list(seed = 20261105, n = 4000, waves = c(0, 5, 10), rate_mult = 1, noise = 0.05, dated = 0.8,
-                       out = "data/simulated"), getOption("ecsc.sim", list()))
+                       out = "data/simulation_example/simulated"), getOption("ecsc.sim", list()))
 set.seed(sim$seed)
 n <- sim$n
 waves <- sim$waves                         # years

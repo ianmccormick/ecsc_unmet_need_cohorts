@@ -33,6 +33,7 @@ cohort <- list(
   contact_email  = ""
 )
 
+simulation <- getOption("ecsc.simulation", FALSE) # TRUE = simulate a cohort, FALSE = load your own data (section 2)
 
 # -----------------------------------------------------------------------------
 # 2. LOAD YOUR DATA
@@ -51,7 +52,11 @@ cohort <- list(
 # as NULL to detect them automatically from the files in `data_dir`.
 
 # --- EDIT START -------------------------------------------------------------
-data_dir <- "data/your_data/"  # relative to the project root, or absolute path
+if(simulation) {
+  data_dir <- "data/simulation_example/"
+} else {
+  data_dir <- "data/your_data/"  # relative to the project root, or absolute path
+}
 
 # OPTION A: name both files
 exams_file   <- NULL      # e.g. "simulated_exams.csv"

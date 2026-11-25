@@ -71,7 +71,7 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 ### Steps
 
-1.  **Try it on fake data first** (optional). Run `source("simulate/simulate_cohort.R")` and then `source("run_all.R")`. The default config reads the simulated files in `data/simulation_example/`.
+1.  **Try it on fake data first** (optional). Run `source("simulate/simulate_cohort.R")` and then `options(ecsc.simulation = TRUE)` and then `source("run_all.R")`. The default config reads the simulated files in `data/simulation_example/`.
 
 2.  **Clean and check your data** in a separate cleaning script, before anything goes into `data/your_data/`. Check that you have the columns the code needs, that your codes fit the definitions, and how VA is coded.
 
@@ -93,9 +93,9 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
     - settings: interval-length categories, and suppression if your agreement requires it
 
-5.  **Do a quick run** to check your mapping: `options(ecsc.config = "config_mycohort.R", ecsc.quick = TRUE); source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in your config (or in your cleaning script) and re-run.
+5.  **Do a quick run** to check your mapping: `options(ecsc.config = "config_mycohort.R", ecsc.quick = TRUE)"`; `options(ecsc.simulation = FALSE)`; `source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in your config (or in your cleaning script) and re-run.
 
-6.  **Do the full run:** restart R, then `options(ecsc.config = "config_mycohort.R"); source("run_all.R")`.
+6.  **Do the full run:** restart R, then `options(ecsc.config = "config_mycohort.R"); options(ecsc.simulation = FALSE); source("run_all.R")`.
 
 7.  **Review** every file in `outputs/<cohort_id>/` (the folder is emptied at the start of each run), then send `outputs/<cohort_id>_results_<date>.zip` to LSHTM.
 
