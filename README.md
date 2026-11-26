@@ -65,7 +65,7 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 ## Route 2: run the code
 
-**You need** R ≥ 4.1 with the packages `msm`, `survival` and `survey` (`install.packages(c("msm", "survey"))`). A full run takes a few minutes for a cohort of about 4,000 people.
+**You need** R ≥ 4.1 with the packages `msm`, `survival`, `survey` and `rio` (`install.packages(c("msm", "survey", "rio"))`; `rio` reads your data files). A full run takes a few minutes for a cohort of about 4,000 people.
 
 **Open the project** The pack is an RStudio project. Open it by double-clicking the .Rproj file in the top folder (or in RStudio: File → Open Project…). Keep the folder as it is: don't move scripts out of it or open them on their own. Opening the project sets the working directory to the top folder, so all the paths in the code (data/your_data/, outputs/) work without changes.
 
@@ -93,7 +93,7 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
     - settings: interval-length categories, and suppression if your agreement requires it
 
-5.  **Do a quick run** to check your mapping: `options(ecsc.config = "config_mycohort.R", ecsc.quick = TRUE)"`; `options(ecsc.simulation = FALSE)`; `source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in your config (or in your cleaning script) and re-run.
+5.  **Do a quick run** to check your mapping: `options(ecsc.config = "config_mycohort.R", ecsc.quick = TRUE)`; `options(ecsc.simulation = FALSE)`; `source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in your config (or in your cleaning script) and re-run.
 
 6.  **Do the full run:** restart R, then `options(ecsc.config = "config_mycohort.R"); options(ecsc.simulation = FALSE); source("run_all.R")`.
 

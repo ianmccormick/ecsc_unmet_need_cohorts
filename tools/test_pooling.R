@@ -4,6 +4,7 @@
 # runs the cohort code on each, converts one cohort's tables into the Excel
 # template (as a template-route cohort would send), then runs the pooling.
 #   source("tools/test_pooling.R")       (several minutes)
+# Needs: openxlsx (to fill in the Excel template), plus the cohort and pooling packages
 # Everything is written under test_run/ (git-ignored).
 # =============================================================================
 root <- "test_run"
@@ -19,12 +20,12 @@ cfg <- readLines("00_config.R")
 for (co in cohorts) {
   message("=== ", co$id)
   options(ecsc.sim = list(seed = co$seed, n = co$n, waves = co$waves, rate_mult = co$rate_mult,
-                          out = file.path(root, "data", co$id)))
+                          out = file.path(root, "data", co$id, "sim")))   # one folder per cohort
   source("simulate/simulate_cohort.R", local = new.env())
   cf <- sub('cohort_id   = "example_cohort"', sprintf('cohort_id   = "%s"', co$id), cfg, fixed = TRUE)
   cf <- sub('region      = ""', sprintf('region      = "%s"', co$region), cf, fixed = TRUE)
-  cf <- sub('"data/simulated_exams.csv"', sprintf('"%s/data/%s_exams.csv"', root, co$id), cf, fixed = TRUE)
-  cf <- sub('"data/simulated_persons.csv"', sprintf('"%s/data/%s_persons.csv"', root, co$id), cf, fixed = TRUE)
+  # point the loader at this cohort's folder (its two files are detected automatically)
+  cf <- c(cf, sprintf('data_dir <- "%s"', file.path(root, "data", co$id)))
   cfile <- file.path(root, paste0("config_", co$id, ".R")); writeLines(cf, cfile)
   options(ecsc.config = cfile, ecsc.quick = getOption("ecsc.test_quick", TRUE))   # FALSE: include sensitivity analyses
   source("run_all.R")
