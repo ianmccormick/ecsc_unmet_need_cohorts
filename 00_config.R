@@ -55,7 +55,7 @@ simulation <- getOption("ecsc.simulation", FALSE) # TRUE = simulate a cohort, FA
 if(simulation) {
   data_dir <- "data/simulation_example/"
 } else {
-  data_dir <- "data/your_data/"  # relative to the project root, or absolute path
+  data_dir <- "data/cleaned/"  # relative to the project root, or absolute path
 }
 
 # OPTION A: name both files

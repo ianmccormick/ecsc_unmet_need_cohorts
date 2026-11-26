@@ -67,17 +67,17 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 **You need** R ≥ 4.1 with the packages `msm`, `survival`, `survey` and `rio` (`install.packages(c("msm", "survey", "rio"))`; `rio` reads your data files). A full run takes a few minutes for a cohort of about 4,000 people.
 
-**Open the project** The pack is an RStudio project. Open it by double-clicking the .Rproj file in the top folder (or in RStudio: File → Open Project…). Keep the folder as it is: don't move scripts out of it or open them on their own. Opening the project sets the working directory to the top folder, so all the paths in the code (data/your_data/, outputs/) work without changes.
+**Open the project** The pack is an RStudio project. Open it by double-clicking the .Rproj file in the top folder (or in RStudio: File → Open Project…). Keep the folder as it is: don't move scripts out of it or open them on their own. Opening the project sets the working directory to the top folder, so all the paths in the code (data/cleaned/, outputs/) work without changes.
 
 ### Steps
 
 1.  **Try it on fake data first** (optional). Run `source("simulate/simulate_cohort.R")` and then `options(ecsc.simulation = TRUE)` and then `source("run_all.R")`. The default config reads the simulated files in `data/simulation_example/`.
 
-2.  **Clean and check your data** in a separate cleaning script, before anything goes into `data/your_data/`. Check that you have the columns the code needs, that your codes fit the definitions, and how VA is coded.
+2.  **Clean and check your data** in a separate cleaning script, before anything goes into `data/cleaned/`. Check that you have the columns the code needs, that your codes fit the definitions, and how VA is coded.
 
-3.  **Put your cleaned data in `data/your_data/`.** Add **either two files** (exams and persons, option A) **or one wide file** (option B), and no other data files: the code counts the files in the folder to decide how to read them. Accepted formats: `.csv`, `.xlsx`, `.dta`, `.sav`, `.rds`.
+3.  **Put your cleaned data in `data/cleaned/`.** Add **either two files** (exams and persons, option A) **or one wide file** (option B), and no other data files: the code counts the files in the folder to decide how to read them. Accepted formats: `.csv`, `.xlsx`, `.dta`, `.sav`, `.rds`.
 
-4.  **Make your own copy of the config and edit it.** Copy it with `file.copy("00_config.R", "config_mycohort.R")`. In section 2, set `data_dir <- "data/your_data"` (and `wave_suffixes` if you use one wide file). The sections are:
+4.  **Make your own copy of the config and edit it.** Copy it with `file.copy("00_config.R", "config_mycohort.R")`. In section 2, leave `data_dir` as it is unless your files are in another folder, and set `wave_suffixes` if you use one wide file. The sections are:
 
     - cohort details
 
@@ -103,9 +103,9 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 Most of the work is preparing the data, not running the analysis. From our first real cohort:
 
-- **Clean the raw data outside this project.** Use a separate folder (or RStudio project) with the raw files and a cleaning script. Never edit the raw files. The cleaning script should write the cleaned file(s) into `data/your_data/` of this project: these are the only data the code reads.
+- **Clean the raw data outside this project.** Use a separate folder (or RStudio project) with the raw files and a cleaning script. Never edit the raw files. The cleaning script should write the cleaned file(s) into `data/cleaned/` of this project: these are the only data the code reads.
 - **Make your own copy of the config.** Don't edit `00_config.R`, which is the template. Copy it with `file.copy("00_config.R", "config_mycohort.R")`, edit the copy, and run with `options(ecsc.config = "config_mycohort.R")`.
-- **Two files, or one wide file.** If you can, write two tables in your cleaning script: an exams file (one row per person per exam) and a persons file (one row per person). This is option A. If your data are wide (one row per person, with baseline and follow-up columns side by side), you can instead put the one wide file in `data/your_data/` (option B). Option B needs every exam column to end in the same suffix for the same wave (e.g. `va_re_bl`, `va_re_fu1`, `va_re_fu2`); set these in `wave_suffixes`.
+- **Two files, or one wide file.** If you can, write two tables in your cleaning script: an exams file (one row per person per exam) and a persons file (one row per person). This is option A. If your data are wide (one row per person, with baseline and follow-up columns side by side), you can instead put the one wide file in `data/cleaned/` (option B). Option B needs every exam column to end in the same suffix for the same wave (e.g. `va_re_bl`, `va_re_fu1`, `va_re_fu2`); set these in `wave_suffixes`.
 - **Check dates carefully.** A typo in a year (e.g. 3013 for 2013) produces an impossible follow-up time and stops the models converging. The code now stops with the participant IDs if any follow-up time is over 50 years.
 - **Code follow-up status explicitly:** examined, died, alive but not examined, or vital status unknown. Decide how to code people who **moved** (known alive, or unknown?) and write the decision down.
 - **Give the date vital status was checked** (`vital_status_days`) if you have no dates of death, for example each cluster's follow-up visit.
@@ -114,7 +114,7 @@ Most of the work is preparing the data, not running the analysis. From our first
 - **Blank text cells are treated as missing,** whatever program wrote the file.
 - **Keep a note of every cleaning decision.** You'll need them for the methods.
 
-### Before your data go in `your_data`: checklist
+### Before your data go in `data/cleaned`: checklist
 
 **Columns.** Check against `data_dictionary.csv` that you have, or can derive:
 
@@ -205,7 +205,7 @@ The code uses a fixed set of standard variable names and codes. `data_dictionary
 | `exams` | participant × examination (including baseline) | wave, days from baseline, VA per eye, lens status, cause, surgery |
 | `persons` | participant in the baseline sample | age at baseline, sex, cluster/stratum/weight, vital status, death date |
 
-If your data are **wide** (one row per person, with baseline and follow-up columns side by side), use **option B** in section 2 of `00_config.R`. It stacks the baseline and follow-up columns into one row per exam.
+If your data are **wide** (one row per person, with baseline and follow-up columns side by side), put the single file in `data/cleaned/` and set `wave_suffixes` in section 2 of your config (option B). The code stacks the baseline and follow-up columns into one row per exam.
 
 ### Outputs
 

@@ -1,4 +1,7 @@
-data/
+data/*
+!data/cleaned/
+data/cleaned/*
+!data/cleaned/.gitkeep
 outputs/
 .Rhistory
 .RData
