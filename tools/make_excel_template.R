@@ -12,6 +12,7 @@ for (f in c("R/02_states.R", "R/03_tables.R")) source(f)
 AGE_GROUPS <- c("40-49", "50-59", "60-69", "70-79", "80+")
 SEXES <- c("female", "male")
 br <- settings$interval_breaks_years
+if (!length(br)) br <- c(0, 3, 6, 9, 12, Inf)   # example categories, used only if a cohort splits
 LENGTHS <- sub("-y$", "+y", paste0(head(br, -1), "-", ifelse(is.infinite(br[-1]), "", br[-1]), "y"))
 
 wb <- createWorkbook()
@@ -53,7 +54,8 @@ start <- c(
   "- Dates of death known?            YES -> give person_years in 'mortality'.  NO -> leave person_years blank.",
   "- Cause of VI recorded per eye?    YES -> use it.  NO -> count VI as due to cataract if lens opacity and no other pathology recorded.",
   "- Pinhole and BCVA both measured?  Use the better of the two in each eye.",
-  "- Follow-up length varies a lot?   Split rows by interval_length (categories on the 'lists' sheet).",
+  "- Follow-up within a wave spans more than about 3 years?  Split rows by interval_length",
+  "     (categories on the 'lists' sheet). Otherwise leave interval_length blank.",
   "- More than one follow-up?         One block of rows per consecutive pair of examinations (0-1, 1-2, ...).",
   "",
   "Return the completed file to LSHTM. Questions: see contact in the data-sharing agreement.")

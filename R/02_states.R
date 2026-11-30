@@ -219,9 +219,23 @@ build_analysis_data <- function(h, cause_rule = "main", min_age = settings$min_a
   iv$t_scheduled <- ifelse(!final, iv$next_days, next_wave_days) - iv$from_days
   iv$t_scheduled <- iv$t_scheduled / 365.25
   br <- settings$interval_breaks_years
-  lab <- paste0(head(br, -1), "-", ifelse(is.infinite(br[-1]), "", br[-1]), "y")
-  lab <- sub("-y$", "+y", lab)
-  iv$interval_length <- as.character(cut(iv$t_scheduled, br, labels = lab, right = FALSE))
+  if (length(br)) {
+    lab <- paste0(head(br, -1), "-", ifelse(is.infinite(br[-1]), "", br[-1]), "y")
+    lab <- sub("-y$", "+y", lab)
+    iv$interval_length <- as.character(cut(iv$t_scheduled, br, labels = lab, right = FALSE))
+  } else {
+    iv$interval_length <- "all"                       # default: no split by length
+    # warn if follow-up within an interval is very spread out (re-examined only)
+    for (k in unique(iv$interval)) {
+      tt <- iv$t_years[iv$interval == k & iv$outcome %in% STATES6 & !is.na(iv$t_years)]
+      msg <- paste0("Follow-up in interval ", k, " spans more than 3 years")
+      done <- any(vapply(.checks$rows, function(r) identical(r$check, msg), logical(1)))
+      if (length(tt) && diff(range(tt)) > 3 && !done)
+        add_check(msg, "WARNING", length(tt),
+                  sprintf("%.1f to %.1f years; consider setting interval_breaks_years (config section 7)",
+                          min(tt), max(tt)))
+    }
+  }
   iv$age_start <- pe$age[m] + iv$from_days / 365.25
   iv$age_group <- pe$age_group[m]
   iv$gender <- pe$gender[m]; iv$female <- pe$female[m]

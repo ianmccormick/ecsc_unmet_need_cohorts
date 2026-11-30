@@ -56,7 +56,7 @@ These questions apply to every route. "Map" means a line in section 3 of `00_con
 | Do you have **survey design variables** (cluster, stratum, weight)? | Map `clusterId`, `stratumId`, `weight` | Leave unmapped. Standard errors are clustered on the participant |
 | Does the run log or `data_checks.csv` say the **multi-state model did not converge** or a severe state has **too few deaths**? | Set `msm_merge_severe = TRUE` (config section 7) and re-run. This combines \<6/60–3/60 and \<3/60 | – |
 | Are there **several follow-up waves**? | Nothing to do. Every consecutive pair of waves is used | – |
-| Does **follow-up length vary a lot** within a wave? | Check `interval_breaks_years` (config section 7) covers your range | – |
+| Does **follow-up within a wave span more than about 3 years**? | Set `interval_breaks_years` (config section 7) to split the aggregate tables by follow-up length. The data checks warn if this applies | Nothing to do. No split is the default |
 | Does your data-sharing agreement **require small-cell suppression**? | Set `disclosure_threshold` and tell LSHTM. Suppression is off by default | – |
 
 ## Route 1: share individual data
@@ -91,7 +91,7 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
     - optional derivations, e.g. lens status from LOCS III grades
 
-    - settings: interval-length categories, and suppression if your agreement requires it
+    - settings: interval-length categories (only if follow-up is very spread out), and suppression if your agreement requires it
 
 5.  **Do a quick run** to check your mapping: `options(ecsc.config = "config_mycohort.R", ecsc.quick = TRUE)`; `options(ecsc.simulation = FALSE)`; `source("run_all.R")`. Then open `outputs/<cohort_id>/data_checks.csv`. It lists codes that weren't mapped and VA values that couldn't be read. Fix these in your config (or in your cleaning script) and re-run.
 
@@ -214,7 +214,7 @@ If your data are **wide** (one row per person, with baseline and follow-up colum
 | `table0_flow.csv` | Sample flow and exclusions |
 | `table1_cohort.csv` | Plan Table 1 |
 | `table2_transitions.csv` | Plan Table 2 (states as observed), for each consecutive pair of waves |
-| `aggregate_template_age_sex.csv` | Plan section 8 template: interval × interval length × age group × sex × state |
+| `aggregate_template_age_sex.csv` | Plan section 8 template: interval × age group × sex × state (interval length is "all" unless you split by it) |
 | `mortality_template_age_sex.csv` | Deaths, vital status, operations and person-years by baseline state × age group × sex |
 | `incidence_progression_descriptive.csv` | Cumulative incidence and progression proportions (descriptive only) |
 | `ltfu_comparison.csv`, `ltfu_age_summary.csv` | Baseline characteristics by follow-up status |
@@ -239,7 +239,7 @@ Open `template/ecsc_unmet_need_aggregate_template.xlsx`. The `start_here` sheet 
 
 - `cohort`: cohort details and methods
 - `flow`: numbers at each exclusion step
-- `transitions`: counts of the state at the start of each interval by the status at the end of it. There is one row per interval × interval-length category × age group × sex × starting state. Copy the block of rows for each further interval.
+- `transitions`: counts of the state at the start of each interval by the status at the end of it. There is one row per interval × age group × sex × starting state (and × interval-length category, only if follow-up within a wave spans more than about 3 years). Copy the block of rows for each further interval.
 - `mortality`: deaths, vital status, operations and person-years by **baseline** state, age group and sex
 - `implausible`: improvements without surgery, as observed
 

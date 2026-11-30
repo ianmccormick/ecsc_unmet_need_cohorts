@@ -410,9 +410,10 @@ settings <- list(
   n_sim = 1000,
 
   # Follow-up interval-length categories (years) for the aggregate tables.
-  # Intervals are split by these so that cohorts with variable follow-up can
-  # be analysed on comparable intervals. Edges are [lower, upper).
-  interval_breaks_years = c(0, 3, 6, 9, 12, Inf),
+  # NULL (default): no split, one set of rows per interval. Only set this if
+  # follow-up within a wave spans more than about 3 years (the data checks
+  # warn if so), e.g. c(0, 3, 6, 9, 12, Inf). Edges are [lower, upper).
+  interval_breaks_years = NULL,
 
   # Run the sensitivity analyses in the plan (adds run time)
   run_sensitivity = TRUE
