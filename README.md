@@ -77,7 +77,7 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 2.  **Clean and check your data** in a separate cleaning script, before anything goes into `data/cleaned/`. Check that you have the columns the code needs, that your codes fit the definitions, and how VA is coded.
 
-3.  **Put your cleaned data in `data/cleaned/`.** Add **either two files** (exams and persons, option A) **or one wide file** (option B), and no other data files: the code counts the files in the folder to decide how to read them. Accepted formats: `.csv`, `.xlsx`, `.dta`, `.sav`, `.rds`.
+3.  **Put your cleaned data in `data/cleaned/`.** Add **either two files** (exams and persons, option A) **or one wide file** (option B), and no other data files: the code counts the files in the folder to decide how to read them. If other files must stay there, name yours in section 2 of the config (`exams_file` and `persons_file`, or `wide_file`). Accepted formats: `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xls`, `.dta`, `.sav`, `.rds`.
 
 4.  **Make your own copy of the config and edit it.** Copy it with `file.copy("00_config.R", "config_mycohort.R")`. In section 2, leave `data_dir` as it is unless your files are in another folder, and set `wave_suffixes` if you use one wide file. The sections are:
 
@@ -103,7 +103,7 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 ### Preparing your data
 
-Most of the work is preparing the data, not running the analysis. From our first real cohort:
+Most of the work is preparing the data, not running the analysis. Tips from preparing the first cohort's data:
 
 - **Clean the raw data outside this project.** Use a separate folder (or RStudio project) with the raw files and a cleaning script. Never edit the raw files. The cleaning script should write the cleaned file(s) into `data/cleaned/` of this project: these are the only data the code reads.
 - **Make your own copy of the config.** Don't edit `00_config.R`, which is the template. Copy it with `file.copy("00_config.R", "config_mycohort.R")`, edit the copy, and run with `options(ecsc.config = "config_mycohort.R")`.
@@ -207,7 +207,11 @@ The code uses a fixed set of standard variable names and codes. `data_dictionary
 | `exams` | participant × examination (including baseline) | wave, days from baseline, VA per eye, lens status, cause, surgery |
 | `persons` | participant in the baseline sample | age at baseline, sex, cluster/stratum/weight, vital status, death date |
 
-If your data are **wide** (one row per person, with baseline and follow-up columns side by side), put the single file in `data/cleaned/` and set `wave_suffixes` in section 2 of your config (option B). The code stacks the baseline and follow-up columns into one row per exam.
+If your data are **wide** (one row per person, with baseline and follow-up columns side by side), put the single file in `data/cleaned/` and set `wave_suffixes` in section 2 of your config (option B). The code stacks the baseline and follow-up columns into one row per exam. In a wide file:
+
+- every exam column, including exam days or date, ends in its wave's suffix (e.g. `va_re_fu1`, `exam_days_fu1`). The wave number comes from the suffix, so no wave column is needed
+- person-level columns (ID, age, sex, vital status, death date, design variables) have no suffix
+- a person counts as examined at a follow-up wave only if at least one of their exam columns for that wave, other than days or date, has a value
 
 ### Outputs
 
