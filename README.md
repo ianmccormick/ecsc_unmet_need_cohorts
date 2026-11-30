@@ -307,3 +307,7 @@ For each eye, use the **better of pinhole and best-corrected VA**, banded at 6/1
 
 - msm may warn that some subjects "only have one complete observation". These are people seen only at baseline. The warning is expected.
 - If a model fails to converge, the run continues and the failure is written to `run_log.txt`. Please send the log with your results.
+
+## Licence
+
+The code is released under the Apache License 2.0; see [LICENSE](LICENSE). Copyright 2026 London School of Hygiene & Tropical Medicine.
