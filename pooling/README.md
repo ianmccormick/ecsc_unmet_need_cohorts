@@ -1,7 +1,6 @@
 # LSHTM: pooling cohort returns
 
-This folder is for LSHTM only. It isn't part of the pack sent to cohorts (see
-`tools/make_cohort_bundle.R`).
+This folder is for LSHTM only. Cohorts can ignore it.
 
 ## Steps
 
@@ -64,4 +63,3 @@ redraws a returned cohort's figures from its `model_estimates.rds` and tables.
 
 - `source("tools/make_excel_template.R")` rebuilds the Excel template from the
   same definitions the code uses.
-- `source("tools/make_cohort_bundle.R")` zips the pack for cohorts.

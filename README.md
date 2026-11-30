@@ -67,6 +67,8 @@ Prepare two files as described in `data_dictionary.csv`: an `exams` table (one r
 
 **You need** R ≥ 4.1 with the packages `msm`, `survival`, `survey` and `rio` (`install.packages(c("msm", "survey", "rio"))`; `rio` reads your data files). A full run takes a few minutes for a cohort of about 4,000 people.
 
+**Get the code** Download it from <https://github.com/ianmccormick/ecsc_unmet_need_cohorts> (green **Code** button → **Download ZIP**) and unzip it.
+
 **Open the project** The pack is an RStudio project. Open it by double-clicking the .Rproj file in the top folder (or in RStudio: File → Open Project…). Keep the folder as it is: don't move scripts out of it or open them on their own. Opening the project sets the working directory to the top folder, so all the paths in the code (data/cleaned/, outputs/) work without changes.
 
 ### Steps
