@@ -133,7 +133,7 @@ Most of the work is preparing the data, not running the analysis. Tips from prep
 | 6/60             | 20/200         | 0.1     | 1.00             |
 | 3/60             | 20/400         | 0.05    | 1.30             |
 
-Many datasets round 6/18 to **logMAR 0.5**. The code allows only a small rounding tolerance (up to about 0.49), so **a value of 0.5 is classed as worse than 6/18**. An eye seeing 6/18 is then counted as unmet need at 6/18 instead of mild cataract, which overestimates unmet need and incidence at 6/18. The same happens with decimal VA if 6/18 is written as 0.3 rather than 0.33.
+Some datasets round 6/18 to **logMAR 0.5**. The code allows only a small rounding tolerance (up to about 0.49), so **a value of 0.5 is classed as worse than 6/18**. An eye seeing 6/18 is then counted as unmet need at 6/18 instead of mild cataract, which overestimates unmet need and incidence at 6/18. The same happens with decimal VA if 6/18 is written as 0.3 rather than 0.33.
 
 ### Standard data checks
 
